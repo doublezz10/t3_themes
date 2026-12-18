@@ -1,8 +1,8 @@
 # Night Rain
 
-Calm rain behind the whole window. Three layers of dotted rain fall at a slight angle, ripples spread across the ground, drops slide slowly down the glass, and a faint flash of distant lightning passes about once a minute. Now and then something drifts by in the rain, with long stretches of plain rain in between. Dark mode is a deep blue-gray night; light mode is an overcast afternoon.
+A rainy city at night: a dot-matrix skyline with lit windows, street lamps glowing amber over a wet street, rain falling at a slant and distant lightning about once a minute. Now and then someone passes under an umbrella, or a gull blows across the sky. Dark and light modes.
 
-![Night Rain](preview/home.gif)
+![Home screen](preview/home.gif)
 
 ## Screenshots
 
@@ -11,53 +11,59 @@ Calm rain behind the whole window. Three layers of dotted rain fall at a slight 
 | **Dark** | ![Dark new thread screen](preview/home.png) | ![Dark conversation screen](preview/conversation.png) |
 | **Light** | ![Light new thread screen](preview/home-light.png) | ![Light conversation screen](preview/conversation-light.png) |
 
-## What's in the rain
+## The scene
 
-- **Rain:** three depth layers. Far rain is small, faint and slow; near rain is longer, brighter and faster. Each layer loops seamlessly.
-- **Ripples:** dotted rings that spread and fade on the ground, on staggered timers so they never sync up.
-- **Drops on the glass:** a few drops trickle down with a short trail, wandering a little side to side.
-- **Lightning:** a very faint double flicker across the whole background about once a minute. It is deliberately subtle.
-- **Passers-by:** a paper boat floating along the bottom, a gull, a lost umbrella, and a falling leaf. They take turns in three shuffled rounds, each pass on a different curving route (the boat stays on the water), with about 14 seconds of plain rain between them. The loop is about 7½ minutes.
+Two depths of skyline along the bottom of the window: dotted outlines of far towers, then halftone buildings with amber windows. Four street lamps stand on the kerb, each with a halo and a reflection in the wet road, among ripples from the rain.
 
-![Passers-by](preview/gallery.png)
+The scenery is a still picture behind the whole window, drawn with a halftone screen: the dots are large where the picture is bright and shrink to nothing where it is dark. The sidebar is see-through over it.
 
-| Paper boat | Umbrella | Lightning |
-| --- | --- | --- |
-| ![Paper boat](preview/boat.gif) | ![Umbrella](preview/umbrella.gif) | ![Lightning](preview/lightning.gif) |
+## What moves
 
-## Inside a conversation
+Back to front, behind the chat area:
 
-Once a thread has messages, each block of chat sits on its own dark reading card, so the rain keeps falling around the text without competing with it.
+1. **Far rain**: short streaks, a little over a second per pass.
+2. **In the sky**: a gull, a lost umbrella or a leaf, tumbling as the wind takes it.
+3. **On the street**: a walker under an umbrella, a child in a yellow raincoat, a cat, and a paper boat in the gutter, with quiet stretches between them.
+4. **Near rain**: longer, brighter streaks, faster.
+5. **Lightning**: the whole sky flickers twice, at two uneven points of a 97-second loop.
 
-![Conversation view](preview/conversation.gif)
+One or two things are on screen at a time. Each group cycles through its sprites and its routes on loops of different lengths, so each one comes back on a different path the next time.
 
-If your system's "Reduce motion" setting is on, the animation is replaced with a plain background.
+## Cast
+
+![All sprites](preview/gallery.png)
+
+Umbrella walker, raincoat kid, paper boat, cat, gull, lost umbrella and leaf.
 
 ## Light mode
 
-Dark is the main appearance. In light mode the same rain falls over pale blue-gray, like a rainy afternoon, and the lightning all but disappears.
+Dark is the main appearance. In light mode it is a grey, rainy afternoon: the rain is drawn in darker streaks and the lamps are dimmer.
 
-![Light mode](preview/home-light.gif)
+## Typing companion
 
-## How it works
+A duck in a rain hat sleeps on the composer's top edge, wakes when you click in, and follows the end of your text as you type.
 
-Like every theme in this repo, the background is one animated SVG embedded in the theme CSS. See [`../common/themekit.py`](../common/themekit.py) for the shared pieces.
+## Calm version
 
-- Each rain layer is a single path of short slanted streaks drawn with a dotted stroke. The path is drawn twice, one screen-height apart, and the pair slides down exactly one screen-height per cycle (shifting sideways by the same slant), so the loop has no seam.
-- Ripples animate an ellipse's radii and opacity; each has its own duration and start offset.
-- The passers-by use the shared `parade()` with a negative `overlap`, which leaves a gap of plain rain between them instead of overlapping.
+[Night Rain Calm](../night-rain-calm/) keeps the city, both layers of rain and the lightning, without passers-by.
 
-## Editing
+## Performance
 
-Everything lives in `generate.py`: the rain layers (count, streak length, color, speed), ripples, glass drops, lightning timing and the passers-by. After changing it, run from the repo root:
+Keeping this theme on screen takes about **6.2%** of one CPU core on the new-thread page and 6.3% inside a conversation (renderer and GPU processes together), down from 25.8% and 26.6% for the previous version. See [Performance](../README.md#performance) for how that is measured.
 
-```sh
-python3 night-rain/generate.py
-python3 common/preview.py night-rain      # optional: re-render the previews
-```
-
-The CSS currently uses about 18,400 of T3's 50,000 characters, so there's plenty of room for more passers-by.
+With "Reduce motion" on, the scenery stays and everything stops: particles hold still and nothing crosses the screen.
 
 ## About the previews
 
-The screenshots and GIFs are rendered in Chrome from the theme's own CSS, placed inside a T3-style window mockup. They aren't captures of the T3 Code app itself. The GIFs play in real time, at 7 frames per second, so the fast near rain looks choppier than it does in the app.
+The screenshots and the GIF are rendered in Chrome from the theme's own CSS inside a mock of the T3 window, with [`../common/preview.py`](../common/preview.py). They are not captures of the T3 Code app itself. The GIF plays in real time at 10 frames a second; in the app the motion is smooth.
+
+## Editing
+
+Shapes, routes, timings and colours live in `generate.py`. After changing it, run from the repo root:
+
+```sh
+python3 night-rain/generate.py
+python3 common/preview.py night-rain --still 88
+```
+
+The first command rewrites `theme.css` and `theme.json` here and in [`../night-rain-calm/`](../night-rain-calm/), plus `preview/gallery.html` and `preview/timeline.json`, and refuses to write CSS over T3's 100,000-character limit (this theme uses 34,128). The second re-renders the previews; `preview/timeline.json` lists when each sprite crosses, for picking a moment. The building blocks are in [`../common/themekit.py`](../common/themekit.py).

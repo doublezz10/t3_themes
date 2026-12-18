@@ -1,57 +1,63 @@
 # Night Sky
 
-A calm, clear night behind the whole window. A slowly turning starfield with a faint Milky Way, constellations that take turns drawing themselves line by line, and the occasional shooting star, satellite or comet. Dark mode only.
+A clear night over wooded hills: a still starfield with the Milky Way across it, a thin crescent moon, and stars that twinkle in two slow rhythms. Constellations take turns fading in and out, and now and then a shooting star, a satellite or a comet goes by. Dark mode only.
 
 ![Home screen](preview/home.gif)
 
 ## Screenshots
 
-| New thread | Inside a conversation |
-| --- | --- |
-| ![New thread screen](preview/home.png) | ![Conversation screen](preview/conversation.png) |
-
-## What's in the sky
-
-![Everything in the sky](preview/gallery.png)
-
-- **Constellations:** Big Dipper, Cassiopeia, Orion, Cygnus, Lyra, Leo and Scorpius. Each one fades in, draws its lines over about seven seconds, holds, then fades out. The next one starts while the last is still up, so one or two are visible at a time, each in a different part of the sky. They come in three rounds, each in a shuffled order, so the full loop is about 5½ minutes.
-- **Shooting stars:** a quick streak with a fading dotted tail every 20 to 40 seconds, from a different spot each time.
-- **Satellite:** a small blinking dot that drifts across the whole sky twice per loop.
-- **Comet:** once per loop, a slow comet with a dotted, fanned tail crosses the upper sky.
-- **Stars:** two tiled layers of faint stars plus a few dozen brighter ones that twinkle. The whole sky drifts very slowly, like the Earth turning.
-
-| A constellation drawing itself | Shooting star | Comet |
+| | New thread | Inside a conversation |
 | --- | --- | --- |
-| ![Constellation](preview/constellation.gif) | ![Shooting star](preview/shooting-star.gif) | ![Comet](preview/comet.gif) |
+| **Dark** | ![Dark new thread screen](preview/home.png) | ![Dark conversation screen](preview/conversation.png) |
 
-## Inside a conversation
+## The scene
 
-Once a thread has messages, the sky dims a little so it doesn't compete with the text. The empty new-thread page shows it at full strength.
+A starfield with the Milky Way's dust band crossing it, a crescent moon, and two ridges of hills with pines along the bottom.
 
-![Conversation view](preview/conversation.gif)
+The scenery is a still picture behind the whole window, drawn with a halftone screen: the dots are large where the picture is bright and shrink to nothing where it is dark. The sidebar is see-through over it.
 
-If your system's "Reduce motion" setting is on, the animation is replaced with a plain night-blue background.
+## What moves
 
-## How it works
+Back to front, behind the chat area:
 
-Like every theme in this repo, the background is one animated SVG embedded in the theme CSS (see [`../common/themekit.py`](../common/themekit.py)).
+1. **Twinkling stars**: two tiles of stars that brighten and dim on 4.3 and 6.7-second rhythms.
+2. **Constellations**: the Big Dipper, Cassiopeia, Orion, Cygnus, Lyra, Leo and Scorpius. One at a time fades in at one of seven places in the sky, holds for about twenty seconds and fades out.
+3. **Drifters**: a satellite or a comet, taking over a minute to cross.
+4. **Meteors**: a shooting star or a faint meteor every so often, with rests between.
 
-- Constellation lines use `pathLength='1'` with `stroke-dasharray='1'`, and animate `stroke-dashoffset` from 1 to 0 to draw themselves. Each constellation jumps to a new spot (a discrete `animateTransform`) while it's invisible between appearances.
-- All constellations share one timeline the length of the loop, so their turns never overlap by more than two.
-- Shooting stars, the satellite and the comet each use a single `animateMotion` whose path has one subpath per appearance. That's the same multi-pass trick `themekit.parade()` uses.
-- The faint stars are two SVG `<pattern>` tiles of different sizes laid over each other, which keeps the CSS small without an obvious repeat.
+One or two things are on screen at a time. Each group cycles through its sprites and its routes on loops of different lengths, so each one comes back on a different path the next time.
+
+## Cast
+
+![All sprites](preview/gallery.png)
+
+Big Dipper, Cassiopeia, Orion, Cygnus, Lyra, Leo, Scorpius, shooting star, faint meteor, comet and satellite. The constellations are drawn as plain stars and lines, without the dot screen, which would swallow the thin lines.
+
+## Typing companion
+
+An owl sleeps on the composer's top edge, wakes when you click in, and follows the end of your text as you type.
+
+## Calm version
+
+[Night Sky Calm](../night-sky-calm/) keeps the twinkling stars and the constellations fading in and out, without meteors, the comet or the satellite.
+
+## Performance
+
+Keeping this theme on screen takes about **4.8%** of one CPU core on the new-thread page and 5.4% inside a conversation (renderer and GPU processes together), down from 27.2% and 25.4% for the previous version. See [Performance](../README.md#performance) for how that is measured.
+
+With "Reduce motion" on, the scenery stays and everything stops: particles hold still and nothing crosses the screen.
 
 ## About the previews
 
-The screenshots and GIFs are rendered in Chrome from the theme's real CSS, inside a T3-style window mockup (`../common/preview.py`). They aren't captures of the T3 Code app itself. The GIFs play in real time.
+The screenshots and the GIF are rendered in Chrome from the theme's own CSS inside a mock of the T3 window, with [`../common/preview.py`](../common/preview.py). They are not captures of the T3 Code app itself. The GIF plays in real time at 10 frames a second; in the app the motion is smooth.
 
 ## Editing
 
-Constellation shapes, colors and timings live in `generate.py`. After changing it, run:
+Shapes, routes, timings and colours live in `generate.py`. After changing it, run from the repo root:
 
 ```sh
-python3 generate.py
-python3 ../common/preview.py .   # optional: refresh the screenshots and GIFs
+python3 night-sky/generate.py
+python3 common/preview.py night-sky --still 239
 ```
 
-The CSS is at about 21,300 of T3's 50,000-character limit, so there's room for more constellations.
+The first command rewrites `theme.css` and `theme.json` here and in [`../night-sky-calm/`](../night-sky-calm/), plus `preview/gallery.html` and `preview/timeline.json`, and refuses to write CSS over T3's 100,000-character limit (this theme uses 36,772). The second re-renders the previews; `preview/timeline.json` lists when each sprite crosses, for picking a moment. The building blocks are in [`../common/themekit.py`](../common/themekit.py).

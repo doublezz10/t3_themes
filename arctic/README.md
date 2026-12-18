@@ -1,6 +1,6 @@
 # Arctic
 
-A deep slate theme with dot-matrix polar animals crossing behind the whole window while snow falls, plus a pale snowy-daylight light mode. One animal crosses at a time, and the next one starts entering a few seconds before the last one leaves, so at most two are on screen. Each loop plays three rounds in a different shuffled order, with every animal on a different route each time (swimmers and flyers swoop and curve; walkers stay on the ice), so it takes about 9½ minutes to repeat.
+A cross-section of the polar sea at night: moonlit peaks over an ice shelf, its keels hanging into the water below. Birds cross the sky, penguins, a bear, a fox, a hare and a walrus walk the ice, whales and a seal pass underneath, in falling snow. Dark and light modes.
 
 ![Home screen](preview/home.gif)
 
@@ -11,56 +11,59 @@ A deep slate theme with dot-matrix polar animals crossing behind the whole windo
 | **Dark** | ![Dark new thread screen](preview/home.png) | ![Dark conversation screen](preview/conversation.png) |
 | **Light** | ![Light new thread screen](preview/home-light.png) | ![Light conversation screen](preview/conversation-light.png) |
 
+## The scene
+
+The window is cut through the ice. The top third is night sky: stars, a moon, a far range and two clusters of moonlit peaks standing on the snow line. Below the line is cold water, with the keels of the ice hanging down and shafts of moonlight falling through it. The waterline sits 30% of the way down the window at every window size.
+
+The scenery is a still picture behind the whole window, drawn with a halftone screen: the dots are large where the picture is bright and shrink to nothing where it is dark. The sidebar is see-through over it.
+
+## What moves
+
+Back to front, behind the chat area:
+
+1. **Far snow**: small flakes, drifting down at a slight slant.
+2. **Swimmers**, under the ice: orca, narwhal, beluga and harp seal, on five curved routes.
+3. **Walkers**, on the ice: a file of penguins, polar bear, arctic fox, snow hare and walrus. They rock from foot to foot as they go.
+4. **Near snow**: larger flakes, faster, slanting the other way.
+5. **Flyers**, in the sky: snowy owl, arctic tern and puffin, seen from above, wings beating.
+
+One or two things are on screen at a time. Each group cycles through its sprites and its routes on loops of different lengths, so each one comes back on a different path the next time.
+
+## Cast
+
+![All sprites](preview/gallery.png)
+
+Orca, narwhal, beluga, harp seal, snowy owl, arctic tern, puffin, a file of penguins, polar bear, arctic fox, snow hare and walrus.
+
 ## Light mode
 
-Dark is the theme's main appearance. When T3 is set to light (or follows a light system setting), the same animals cross pale ice-blue daylight, slightly softened. The snow mostly disappears against the light background, as snow does in daylight.
+Dark is the main appearance. In light mode the same scene sits in pale daylight: the water turns ice blue, the snow is drawn in darker flakes so it still shows, and the animals keep their colours.
 
-![Light mode](preview/home-light.gif)
+## Typing companion
 
-## More of the parade
+A penguin sleeps on the composer's top edge, wakes when you click in, and follows the end of your text as you type.
 
-| Penguins | Orca | Snowy owl |
-| --- | --- | --- |
-| ![Penguins](preview/penguins.gif) | ![Orca](preview/orca.gif) | ![Snowy owl](preview/owl.gif) |
+## Calm version
 
-## Animals
+[Arctic Calm](../arctic-calm/) keeps the ice shelf under the moon and the falling snow, without the animals.
 
-![All animals](preview/gallery.png)
+## Performance
 
-Orca, narwhal, beluga, a waddle of penguins, snowy owl, arctic fox, harp seal, walrus (lounging on a drifting ice floe), polar bear, arctic tern, snow hare and puffin.
+Keeping this theme on screen takes about **5.4%** of one CPU core on the new-thread page and 5.4% inside a conversation (renderer and GPU processes together), down from 24.0% and 24.7% for the previous version. See [Performance](../README.md#performance) for how that is measured.
 
-Each one has its own motion: the penguins waddle, the fox trots, the hare bounds, the polar bear lumbers, the walrus breathes on its floe, the owl, tern and puffin beat their wings, and the beluga and narwhal swish their tails and flippers. Snow falls in two layers at different speeds, swaying slightly.
-
-## Inside a conversation
-
-Once a thread has messages, the animals dim so they don't compete with the text. The empty new-thread page shows them at full strength.
-
-![Conversation view](preview/conversation.gif)
-
-If your system's "Reduce motion" setting is on, the animation is replaced with a plain background (slate or pale ice, depending on the mode).
-
-## How it works
-
-The background is one animated SVG embedded in the theme CSS, built with the shared toolkit in [`../common/themekit.py`](../common/themekit.py).
-
-- The animals are `Actor`s in a `parade`: three shuffled rounds on one timeline, with each pass on a new lane and bent into its own curve (walkers use `wander=0`).
-- The dot-matrix look comes from three SVG `<pattern>` fills: ice blue for bodies, navy for dark markings (orca, penguins, puffin), and near-white for snowy fur and feathers.
-- Birds are drawn seen from below with their wings spread; flapping squashes the wingspan. Ground animals walk along the bottom upright, mirrored when they head left.
-- Snow is one tile of flakes, scrolled downward in two layers at different speeds and scales, each swaying side to side.
+With "Reduce motion" on, the scenery stays and everything stops: particles hold still and nothing crosses the screen.
 
 ## About the previews
 
-The screenshots and GIFs are rendered in Chrome from the theme's own CSS, placed inside a T3-style window mockup, with [`../common/preview.py`](../common/preview.py). They aren't captures of the T3 Code app itself. The GIFs play in real time.
+The screenshots and the GIF are rendered in Chrome from the theme's own CSS inside a mock of the T3 window, with [`../common/preview.py`](../common/preview.py). They are not captures of the T3 Code app itself. The GIF plays in real time at 10 frames a second; in the app the motion is smooth.
 
 ## Editing
 
-All the shapes, paths, timings and colors live in `generate.py`. After changing it, run from the repo root:
+Shapes, routes, timings and colours live in `generate.py`. After changing it, run from the repo root:
 
 ```sh
 python3 arctic/generate.py
-python3 common/preview.py arctic --still 155.5 --clip penguins:108:14 --clip orca:149:12 --clip owl:180:12
+python3 common/preview.py arctic --still 62
 ```
 
-The first command rewrites `background.svg`, `theme.css`, `theme.json`, `preview/gallery.svg` and `preview/timeline.json`, and checks the SVG is valid and the CSS stays under T3's 50,000-character limit. It currently uses about 24,100. The second re-renders the previews; `preview/timeline.json` lists when each animal crosses, for picking clip times.
-
-To add an animal, draw its body facing +x with its head near the origin and add an `Actor` to the `cast` list. Use `flip=True` for side-view animals that travel right to left, and `rotate=False` plus `face_left()` for upright walkers heading left.
+The first command rewrites `theme.css` and `theme.json` here and in [`../arctic-calm/`](../arctic-calm/), plus `preview/gallery.html` and `preview/timeline.json`, and refuses to write CSS over T3's 100,000-character limit (this theme uses 48,944). The second re-renders the previews; `preview/timeline.json` lists when each sprite crosses, for picking a moment. The building blocks are in [`../common/themekit.py`](../common/themekit.py).

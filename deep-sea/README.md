@@ -1,6 +1,6 @@
 # Deep Sea
 
-A deep navy theme with dot-matrix sea animals swimming behind the whole window, plus a pale sea-foam light mode. One animal crosses at a time, and the next one starts entering a few seconds before the last one leaves, so at most two are on screen. Each animal shows up three times per loop, in a differently shuffled order and on a different curving route each time, so the full loop runs 14 minutes before anything repeats.
+An open column of water: shafts of light fall from the surface, the blue fades to near-black with depth, and a seabed of rocks, kelp and coral runs along the bottom. Fifteen animals take turns passing through while marine snow sinks and bubbles rise. Dark and light modes.
 
 ![Home screen](preview/home.gif)
 
@@ -11,61 +11,59 @@ A deep navy theme with dot-matrix sea animals swimming behind the whole window, 
 | **Dark** | ![Dark new thread screen](preview/home.png) | ![Dark conversation screen](preview/conversation.png) |
 | **Light** | ![Light new thread screen](preview/home-light.png) | ![Light conversation screen](preview/conversation-light.png) |
 
+## The scene
+
+Light shafts drawn in halftone fall from the top of the window and thin out with depth. Along the bottom is a ridge with rocks, kelp, branching corals and a crab keeping watch.
+
+The scenery is a still picture behind the whole window, drawn with a halftone screen: the dots are large where the picture is bright and shrink to nothing where it is dark. The sidebar is see-through over it.
+
+## What moves
+
+Back to front, behind the chat area:
+
+1. **Marine snow**: fine specks sinking at a slant.
+2. **Swimmers**: whale, shark, dolphin, swordfish, a school of fish, anglerfish, pufferfish and eel, on five curved routes.
+3. **Drifters**: jellyfish, seahorse and octopus, upright, swaying as they go.
+4. **Bubbles**: a few strings of bubbles rising.
+5. **Gliders**: manta ray, sea turtle, hammerhead and squid, seen from above, with a slow wing beat.
+
+One or two things are on screen at a time. Each group cycles through its sprites and its routes on loops of different lengths, so each one comes back on a different path the next time.
+
+## Cast
+
+![All sprites](preview/gallery.png)
+
+Whale, shark, dolphin, swordfish, a school of fish, anglerfish, pufferfish, eel, manta ray, sea turtle, hammerhead, squid, jellyfish, seahorse and octopus.
+
 ## Light mode
 
-Dark is the theme's main appearance. When T3 is set to light (or to follow the system and the system is light), the same animals swim over pale sea-foam water, slightly softened so the saturated blue doesn't overpower the page.
+Dark is the main appearance. In light mode the water is a pale, sunlit blue; the snow and bubbles are drawn darker so they still show.
 
-![Light mode](preview/home-light.gif)
+## Typing companion
 
-## More of the parade
+A little fish that blows bubbles sleeps on the composer's top edge, wakes when you click in, and follows the end of your text as you type.
 
-| Jellyfish | Humpback whale | Anglerfish |
-| --- | --- | --- |
-| ![Jellyfish](preview/jellyfish.gif) | ![Whale](preview/whale.gif) | ![Anglerfish](preview/anglerfish.gif) |
+## Calm version
 
-## Animals
+[Deep Sea Calm](../deep-sea-calm/) keeps the light shafts, the seabed, the marine snow and the bubbles, without the animals.
 
-![All animals](preview/gallery.png)
+## Performance
 
-The cast: shark, jellyfish, school of fish, sea turtle, swordfish, octopus, humpback whale, seahorse, manta ray, anglerfish, eel, dolphin, hammerhead, pufferfish, squid, crab.
+Keeping this theme on screen takes about **5.6%** of one CPU core on the new-thread page and 5.5% inside a conversation (renderer and GPU processes together), down from 25.3% and 25.2% for the previous version. See [Performance](../README.md#performance) for how that is measured.
 
-Each one has its own motion: the shark and hammerhead sway their tails, the jellyfish pulses, the turtle paddles, the ray flaps, the whale beats its fluke, the eel wiggles, the anglerfish's lure blinks, the pufferfish puffs up, and the crab scuttles along the bottom. Faint plankton specks drift and twinkle in the background.
-
-## Inside a conversation
-
-Once a thread has messages, the animals dim (to about 40% brightness in dark mode, more in light mode) so they don't compete with the text. The empty new-thread page shows them at full strength.
-
-![Conversation view](preview/conversation.gif)
-
-If your system's "Reduce motion" setting is on, the animation is replaced with a plain background (navy or sea-foam, depending on the mode).
-
-## How it works
-
-T3 themes can't run JavaScript or load files, so the whole background is one animated SVG (using SMIL `<animateMotion>` and `<animate>`) embedded in the theme CSS as a `data:` URL. It's drawn behind the whole window, with the sidebar see-through over it, and falls back to the chat area alone if T3's layout markup changes.
-
-- Every animal shares one 14-minute timeline built by `parade()` in [`../common/themekit.py`](../common/themekit.py). It plays three rounds, each shuffled, and gives each pass its own route: a new lane, bent into random swoops, dips or S-curves (the crab keeps to the sea floor). An animal's motion path is all of its routes joined by move-tos; `keyTimes`/`keyPoints` keep it parked off-screen except during its own windows, which is how the animals take turns.
-- The dot-matrix look comes from two SVG `<pattern>` fills (a 3×3 tile of dots in four shades of blue), so each silhouette is just a path filled with dots. Tails and tentacles are dotted strokes (`stroke-dasharray="0 5"` with round caps).
-- In conversations, `:has([data-timeline-row-kind])` switches on a light veil, and each `[data-timeline-root]` row gets a dark rounded reading card behind its text.
-- Both appearances share one embedded SVG. Light mode (`:root:not(.dark)`) only swaps CSS variables for the water color, glow and veil, which keeps the CSS under T3's size limit. The colors for each mode are the `DARK` and `LIGHT` dictionaries in `generate.py`.
+With "Reduce motion" on, the scenery stays and everything stops: particles hold still and nothing crosses the screen.
 
 ## About the previews
 
-The screenshots and GIFs are rendered by [`../common/preview.py`](../common/preview.py) in headless Chrome from the theme's own CSS (or `background.svg`), placed inside a T3-style window mockup. They aren't captures of the T3 Code app itself. The GIFs play in real time.
+The screenshots and the GIF are rendered in Chrome from the theme's own CSS inside a mock of the T3 window, with [`../common/preview.py`](../common/preview.py). They are not captures of the T3 Code app itself. The GIF plays in real time at 10 frames a second; in the app the motion is smooth.
 
 ## Editing
 
-All the shapes, paths, timings and colors live in `generate.py`. After changing it, run:
+Shapes, routes, timings and colours live in `generate.py`. After changing it, run from the repo root:
 
 ```sh
-python3 generate.py
+python3 deep-sea/generate.py
+python3 common/preview.py deep-sea --still 193.5
 ```
 
-This rewrites `background.svg`, `theme.css`, `theme.json`, `preview/gallery.svg` and `preview/timeline.json`. To refresh the screenshots and GIFs afterwards, run `python3 ../common/preview.py .` from this folder (needs Chrome and ffmpeg). The script checks that the SVG is valid XML (one bad attribute blanks the whole background) and that the CSS stays under T3's 50,000-character limit. It currently uses about 22,400.
-
-To add an animal, define its body facing +x with its head near the origin, then add an `Actor` to the `cast` list:
-
-```python
-Actor(name, body, scale, seconds_on_screen, motion_path, rotate=True, flip=False, opacity=.9, lanes=None)
-```
-
-Set `flip=True` for side-view animals that swim right to left, so they don't end up upside down. `lanes` sets how far each pass may shift from the base route and `wander` how far it may bend away from it (0 for a fixed shape); see the `Actor` docstring in `themekit.py`.
+The first command rewrites `theme.css` and `theme.json` here and in [`../deep-sea-calm/`](../deep-sea-calm/), plus `preview/gallery.html` and `preview/timeline.json`, and refuses to write CSS over T3's 100,000-character limit (this theme uses 57,080). The second re-renders the previews; `preview/timeline.json` lists when each sprite crosses, for picking a moment. The building blocks are in [`../common/themekit.py`](../common/themekit.py).
