@@ -1,65 +1,64 @@
 # Bioluminescence
 
-The deep abyss, darker than [Deep Sea](../deep-sea/), where every creature makes its own light. Glowing animals take turns drifting behind the whole window: one crosses at a time, and the next starts arriving a few seconds before the last one leaves, so at most two are on screen. The loop runs three rounds, each in a shuffled order with every creature on a different curving route, so it takes about 8 minutes to repeat.
-
-Dark mode only.
+The abyss, where every animal makes its own light. A rim-lit seabed with vents and sea whips lies along the bottom, plankton glints in the black water, and jellyfish, squid, a siphonophore, a dragonfish and a school of lanternfish take turns passing. Dark mode only.
 
 ![Home screen](preview/home.gif)
 
 ## Screenshots
 
-| New thread | Inside a conversation |
-| --- | --- |
-| ![New thread screen](preview/home.png) | ![Conversation screen](preview/conversation.png) |
-
-## More of the cast
-
-| Vampire squid | Comb jelly | Siphonophore |
+| | New thread | Inside a conversation |
 | --- | --- | --- |
-| ![Vampire squid](preview/vampire-squid.gif) | ![Comb jelly](preview/comb-jelly.gif) | ![Siphonophore](preview/siphonophore.gif) |
+| **Dark** | ![Dark new thread screen](preview/home.png) | ![Dark conversation screen](preview/conversation.png) |
 
-## Creatures
+## The scene
 
-![All creatures](preview/gallery.png)
+Near-black water with a faint glow rising from the bottom, and a seabed strip drawn in halftone: a far ridge, hydrothermal vents, glowing mats and sea whips, lit along their upper edges.
 
-- **Jellyfish swarm:** five small jellies with pulsing bells, glowing cores and swaying tentacles, bobbing out of step as they rise.
-- **Siphonophore:** a long colonial string that undulates while pulses of light run down its segments.
-- **Comb jelly:** a translucent oval whose comb rows shimmer through cyan, violet and blue.
-- **Glowing squid:** dotted arms trailing a lit mantle whose photophores flicker.
-- **Lanternfish:** a small school of dim fish with blinking rows of belly lights.
-- **Vampire squid:** a violet dome with ear-like fins, opening and closing a webbed cloak tipped with blue lights.
-- **Dragonfish:** a dark, slender hunter with a row of flank lights and a glowing lure dangling from its chin.
-- **Sea fireflies:** tiny ostracods that flash in little bursts, one cluster after another, leaving a fading trail.
+The scenery is a still picture behind the whole window, drawn with a halftone screen: the dots are large where the picture is bright and shrink to nothing where it is dark. The sidebar is see-through over it.
 
-Faint particles of marine snow drift through the dark between them.
+## What moves
 
-## Inside a conversation
+Back to front, behind the chat area:
 
-Once a thread has messages, each block of chat sits on its own dark reading card, so the glowing creatures stay bright around the text without competing with it.
+1. **Far plankton**: small points of light that rise slowly and twinkle.
+2. **Drifters**: a jellyfish swarm, a comb jelly and a cloud of sea fireflies, rising and drifting upright.
+3. **Jetters**: a glowing squid, a vampire squid and a siphonophore, shooting across on five routes.
+4. **Near plankton**: larger, brighter points with halos.
+5. **Hunters**: a dragonfish and a school of lanternfish.
 
-![Conversation view](preview/conversation.gif)
+One or two things are on screen at a time. Each group cycles through its sprites and its routes on loops of different lengths, so each one comes back on a different path the next time.
 
-If your system's "Reduce motion" setting is on, the animation is replaced with a plain abyss-black background.
+## Cast
 
-## How it works
+![All sprites](preview/gallery.png)
 
-The background is one animated SVG embedded in the theme CSS, built with the shared toolkit in [`../common/themekit.py`](../common/themekit.py) (see [Deep Sea](../deep-sea/README.md#how-it-works) for the general approach).
+Jellyfish swarm, comb jelly, sea fireflies, glowing squid, vampire squid, siphonophore, dragonfish and a school of lanternfish. Each is drawn as dim body tissue with bright light organs, so the dots are large where the animal glows.
 
-- Glows are faked with stacked translucent shapes and opacity pulses rather than SVG blur filters, which would be expensive in a background that redraws every frame.
-- Light pulses travel along the siphonophore by animating `stroke-dashoffset` on a dotted stroke; the comb jelly's rows shimmer by animating their `stroke` color, each row a little out of phase.
-- The siphonophore bends with a travelling sine wave sampled at four phases, so it never goes flat mid-animation.
+## Typing companion
+
+A glowing jellyfish sleeps on the composer's top edge, wakes when you click in, and follows the end of your text as you type.
+
+## Calm version
+
+[Bioluminescence Calm](../bioluminescence-calm/) keeps the seabed, its vents and the two layers of twinkling plankton, without the animals.
+
+## Performance
+
+Keeping this theme on screen takes about **5.5%** of one CPU core on the new-thread page and 5.8% inside a conversation (renderer and GPU processes together), down from 28.3% and 28.6% for the previous version. See [Performance](../README.md#performance) for how that is measured.
+
+With "Reduce motion" on, the scenery stays and everything stops: particles hold still and nothing crosses the screen.
 
 ## About the previews
 
-The screenshots and GIFs are rendered in Chrome from the theme's own CSS, placed inside a T3-style window mockup by [`../common/preview.py`](../common/preview.py). They aren't captures of the T3 Code app itself. The GIFs play in real time.
+The screenshots and the GIF are rendered in Chrome from the theme's own CSS inside a mock of the T3 window, with [`../common/preview.py`](../common/preview.py). They are not captures of the T3 Code app itself. The GIF plays in real time at 10 frames a second; in the app the motion is smooth.
 
 ## Editing
 
-All the shapes, paths, timings and colors live in `generate.py`. After changing it, run:
+Shapes, routes, timings and colours live in `generate.py`. After changing it, run from the repo root:
 
 ```sh
-python3 generate.py
-python3 ../common/preview.py .   # optional: refresh the screenshots and GIFs
+python3 bioluminescence/generate.py
+python3 common/preview.py bioluminescence --still 25.5
 ```
 
-This rewrites `background.svg`, `theme.css`, `theme.json` and `preview/gallery.svg`. The toolkit checks that the SVG is valid XML and that the CSS stays under T3's 50,000-character limit. This theme uses about 22,400. To keep it small, share definitions with `<use>` and group blinking lights under one animation rather than giving each its own.
+The first command rewrites `theme.css` and `theme.json` here and in [`../bioluminescence-calm/`](../bioluminescence-calm/), plus `preview/gallery.html` and `preview/timeline.json`, and refuses to write CSS over T3's 100,000-character limit (this theme uses 48,819). The second re-renders the previews; `preview/timeline.json` lists when each sprite crosses, for picking a moment. The building blocks are in [`../common/themekit.py`](../common/themekit.py).

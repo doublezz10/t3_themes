@@ -1,6 +1,407 @@
 {
  "id": "night-sky-calm",
- "loop_seconds": null,
+ "loop_seconds": 3255,
  "has_light": false,
- "schedule": []
+ "schedule": [
+  {
+   "name": "leo",
+   "start": 2.2,
+   "end": 28.2
+  },
+  {
+   "name": "lyra",
+   "start": 33.5,
+   "end": 59.5
+  },
+  {
+   "name": "scorpius",
+   "start": 64.6,
+   "end": 90.6
+  },
+  {
+   "name": "cygnus",
+   "start": 95.9,
+   "end": 121.9
+  },
+  {
+   "name": "big dipper",
+   "start": 126.5,
+   "end": 152.5
+  },
+  {
+   "name": "orion",
+   "start": 157.8,
+   "end": 183.8
+  },
+  {
+   "name": "cassiopeia",
+   "start": 187.1,
+   "end": 213.1
+  },
+  {
+   "name": "lyra",
+   "start": 219.2,
+   "end": 245.2
+  },
+  {
+   "name": "cassiopeia",
+   "start": 250.5,
+   "end": 276.5
+  },
+  {
+   "name": "orion",
+   "start": 281.6,
+   "end": 307.6
+  },
+  {
+   "name": "cygnus",
+   "start": 312.9,
+   "end": 338.9
+  },
+  {
+   "name": "leo",
+   "start": 343.5,
+   "end": 369.5
+  },
+  {
+   "name": "scorpius",
+   "start": 374.8,
+   "end": 400.8
+  },
+  {
+   "name": "big dipper",
+   "start": 404.1,
+   "end": 430.1
+  },
+  {
+   "name": "cygnus",
+   "start": 436.2,
+   "end": 462.2
+  },
+  {
+   "name": "leo",
+   "start": 467.5,
+   "end": 493.5
+  },
+  {
+   "name": "lyra",
+   "start": 498.6,
+   "end": 524.6
+  },
+  {
+   "name": "scorpius",
+   "start": 529.9,
+   "end": 555.9
+  },
+  {
+   "name": "cygnus",
+   "start": 560.5,
+   "end": 586.5
+  },
+  {
+   "name": "big dipper",
+   "start": 591.8,
+   "end": 617.8
+  },
+  {
+   "name": "orion",
+   "start": 621.1,
+   "end": 647.1
+  },
+  {
+   "name": "cassiopeia",
+   "start": 653.2,
+   "end": 679.2
+  },
+  {
+   "name": "lyra",
+   "start": 684.5,
+   "end": 710.5
+  },
+  {
+   "name": "cassiopeia",
+   "start": 715.6,
+   "end": 741.6
+  },
+  {
+   "name": "orion",
+   "start": 746.9,
+   "end": 772.9
+  },
+  {
+   "name": "cygnus",
+   "start": 777.5,
+   "end": 803.5
+  },
+  {
+   "name": "leo",
+   "start": 808.8,
+   "end": 834.8
+  },
+  {
+   "name": "scorpius",
+   "start": 838.1,
+   "end": 864.1
+  },
+  {
+   "name": "big dipper",
+   "start": 870.2,
+   "end": 896.2
+  },
+  {
+   "name": "cygnus",
+   "start": 901.5,
+   "end": 927.5
+  },
+  {
+   "name": "leo",
+   "start": 932.6,
+   "end": 958.6
+  },
+  {
+   "name": "lyra",
+   "start": 963.9,
+   "end": 989.9
+  },
+  {
+   "name": "scorpius",
+   "start": 994.5,
+   "end": 1020.5
+  },
+  {
+   "name": "cygnus",
+   "start": 1025.8,
+   "end": 1051.8
+  },
+  {
+   "name": "big dipper",
+   "start": 1055.1,
+   "end": 1081.1
+  },
+  {
+   "name": "orion",
+   "start": 1087.2,
+   "end": 1113.2
+  },
+  {
+   "name": "cassiopeia",
+   "start": 1118.5,
+   "end": 1144.5
+  },
+  {
+   "name": "lyra",
+   "start": 1149.6,
+   "end": 1175.6
+  },
+  {
+   "name": "cassiopeia",
+   "start": 1180.9,
+   "end": 1206.9
+  },
+  {
+   "name": "orion",
+   "start": 1211.5,
+   "end": 1237.5
+  },
+  {
+   "name": "cygnus",
+   "start": 1242.8,
+   "end": 1268.8
+  },
+  {
+   "name": "leo",
+   "start": 1272.1,
+   "end": 1298.1
+  },
+  {
+   "name": "scorpius",
+   "start": 1304.2,
+   "end": 1330.2
+  },
+  {
+   "name": "big dipper",
+   "start": 1335.5,
+   "end": 1361.5
+  },
+  {
+   "name": "cygnus",
+   "start": 1366.6,
+   "end": 1392.6
+  },
+  {
+   "name": "leo",
+   "start": 1397.9,
+   "end": 1423.9
+  },
+  {
+   "name": "lyra",
+   "start": 1428.5,
+   "end": 1454.5
+  },
+  {
+   "name": "scorpius",
+   "start": 1459.8,
+   "end": 1485.8
+  },
+  {
+   "name": "cygnus",
+   "start": 1489.1,
+   "end": 1515.1
+  },
+  {
+   "name": "big dipper",
+   "start": 1521.2,
+   "end": 1547.2
+  },
+  {
+   "name": "orion",
+   "start": 1552.5,
+   "end": 1578.5
+  },
+  {
+   "name": "cassiopeia",
+   "start": 1583.6,
+   "end": 1609.6
+  },
+  {
+   "name": "lyra",
+   "start": 1614.9,
+   "end": 1640.9
+  },
+  {
+   "name": "cassiopeia",
+   "start": 1645.5,
+   "end": 1671.5
+  },
+  {
+   "name": "orion",
+   "start": 1676.8,
+   "end": 1702.8
+  },
+  {
+   "name": "cygnus",
+   "start": 1706.1,
+   "end": 1732.1
+  },
+  {
+   "name": "leo",
+   "start": 1738.2,
+   "end": 1764.2
+  },
+  {
+   "name": "scorpius",
+   "start": 1769.5,
+   "end": 1795.5
+  },
+  {
+   "name": "big dipper",
+   "start": 1800.6,
+   "end": 1826.6
+  },
+  {
+   "name": "cygnus",
+   "start": 1831.9,
+   "end": 1857.9
+  },
+  {
+   "name": "leo",
+   "start": 1862.5,
+   "end": 1888.5
+  },
+  {
+   "name": "lyra",
+   "start": 1893.8,
+   "end": 1919.8
+  },
+  {
+   "name": "scorpius",
+   "start": 1923.1,
+   "end": 1949.1
+  },
+  {
+   "name": "cygnus",
+   "start": 1955.2,
+   "end": 1981.2
+  },
+  {
+   "name": "big dipper",
+   "start": 1986.5,
+   "end": 2012.5
+  },
+  {
+   "name": "orion",
+   "start": 2017.6,
+   "end": 2043.6
+  },
+  {
+   "name": "cassiopeia",
+   "start": 2048.9,
+   "end": 2074.9
+  },
+  {
+   "name": "lyra",
+   "start": 2079.5,
+   "end": 2105.5
+  },
+  {
+   "name": "cassiopeia",
+   "start": 2110.8,
+   "end": 2136.8
+  },
+  {
+   "name": "orion",
+   "start": 2140.1,
+   "end": 2166.1
+  },
+  {
+   "name": "cygnus",
+   "start": 2172.2,
+   "end": 2198.2
+  },
+  {
+   "name": "leo",
+   "start": 2203.5,
+   "end": 2229.5
+  },
+  {
+   "name": "scorpius",
+   "start": 2234.6,
+   "end": 2260.6
+  },
+  {
+   "name": "big dipper",
+   "start": 2265.9,
+   "end": 2291.9
+  },
+  {
+   "name": "cygnus",
+   "start": 2296.5,
+   "end": 2322.5
+  },
+  {
+   "name": "leo",
+   "start": 2327.8,
+   "end": 2353.8
+  },
+  {
+   "name": "lyra",
+   "start": 2357.1,
+   "end": 2383.1
+  },
+  {
+   "name": "scorpius",
+   "start": 2389.2,
+   "end": 2415.2
+  },
+  {
+   "name": "cygnus",
+   "start": 2420.5,
+   "end": 2446.5
+  },
+  {
+   "name": "big dipper",
+   "start": 2451.6,
+   "end": 2477.6
+  }
+ ]
 }

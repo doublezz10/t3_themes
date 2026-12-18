@@ -1,71 +1,64 @@
 # Deep Space
 
-A near-black violet theme with dot-matrix space objects drifting behind the whole window over a twinkling starfield. One object crosses at a time, and the next starts entering a few seconds before the last one leaves, so at most two are on screen. The loop runs about 11 minutes: three rounds, each in a different shuffled order, with every object taking a different curving route each time.
+A quiet corner of space: a faint nebula, a band of dust, a ringed giant rising out of the lower right corner and a small crescent moon, under stars that twinkle and drift. Moons, a station, an astronaut, a UFO, a rocket, a comet and a space whale pass by. Dark mode only.
 
-Dark mode only.
-
-![New thread screen](preview/home.gif)
+![Home screen](preview/home.gif)
 
 ## Screenshots
 
-| New thread | Inside a conversation |
-| --- | --- |
-| ![New thread screen](preview/home.png) | ![Conversation screen](preview/conversation.png) |
-
-## More of the show
-
-| Ringed planet | Space whale | Rocket |
+| | New thread | Inside a conversation |
 | --- | --- | --- |
-| ![Ringed planet](preview/ringed-planet.gif) | ![Space whale](preview/space-whale.gif) | ![Rocket](preview/rocket.gif) |
+| **Dark** | ![Dark new thread screen](preview/home.png) | ![Dark conversation screen](preview/conversation.png) |
+
+## The scene
+
+A violet nebula made of CSS gradients, with a halftone picture over it: a band of dust, a crescent moon, about 140 stars and a ringed giant whose lit limb climbs out of the lower right corner.
+
+The scenery is a still picture behind the whole window, drawn with a halftone screen: the dots are large where the picture is bright and shrink to nothing where it is dark. The sidebar is see-through over it.
+
+## What moves
+
+Back to front, behind the chat area:
+
+1. **Far stars**: a field that twinkles and slides very slowly to the left.
+2. **Far bodies**: a moon, a ringed ice planet, a space station and a cluster of asteroids, small and slow.
+3. **Near stars**: a few bright ones on a second twinkle rhythm.
+4. **Floaters**: an astronaut, a satellite and a UFO, bobbing as they drift.
+5. **Flyers**: a rocket, a comet and a space whale.
+
+One or two things are on screen at a time. Each group cycles through its sprites and its routes on loops of different lengths, so each one comes back on a different path the next time.
 
 ## Cast
 
-![Everything in the cast](preview/gallery.png)
+![All sprites](preview/gallery.png)
 
-Comet, ringed planet, satellite, astronaut, rocket, UFO, asteroid cluster, space station, moon, and a dotted space whale (a nod to [Deep Sea](../deep-sea/)).
+Moon, ringed planet, space station, asteroids, astronaut, satellite, UFO, rocket, comet and space whale. Every fill is a gradient, bright on the lit side, so the halftone shades each body like a small planet.
 
-Each one has its own motion:
+## Typing companion
 
-- The comet's three tail streaks shimmer.
-- The satellite rocks gently and its beacon blinks.
-- The astronaut tumbles end over end.
-- The rocket's exhaust flickers.
-- The UFO bobs, its rim lights chase each other, and now and then it flicks on a tractor beam.
-- Each asteroid spins on its own axis.
-- The space station's ring slowly turns.
-- The whale beats its fluke and leaves a few sparkles behind.
+An astronaut sleeps on the composer's top edge, wakes when you click in, and follows the end of your text as you type.
 
-White and cyan stars twinkle in the background and slowly drift.
+## Calm version
 
-## Inside a conversation
+[Deep Space Calm](../deep-space-calm/) keeps the nebula, the ringed giant and the two layers of twinkling stars, without anything flying past.
 
-Once a thread has messages, the objects dim to about 40% brightness so they don't compete with the text. The empty new-thread page shows them at full strength.
+## Performance
 
-![Conversation view](preview/conversation.gif)
+Keeping this theme on screen takes about **5.4%** of one CPU core on the new-thread page and 5.5% inside a conversation (renderer and GPU processes together), down from 27.2% and 26.8% for the previous version. See [Performance](../README.md#performance) for how that is measured.
 
-If your system's "Reduce motion" setting is on, the animation is replaced with a plain dark background.
-
-## How it works
-
-Like every theme in this repo, the background is one animated SVG (SMIL) embedded in the theme CSS as a `data:` URL, built with the shared toolkit in [`../common/themekit.py`](../common/themekit.py):
-
-- `Actor` and `parade()` schedule the objects so they take turns, over three shuffled rounds with a different curving route on each pass.
-- `dot_pattern()` gives the dot-matrix fill: a violet texture for bodies and a cyan one for accents.
-- `specks()` scatters the stars.
-- `build_css()` adds the conversation dimming.
+With "Reduce motion" on, the scenery stays and everything stops: particles hold still and nothing crosses the screen.
 
 ## About the previews
 
-The screenshots and GIFs are rendered in Chrome from the theme's own CSS, placed inside a T3-style window mockup (see `../common/preview.py`). They aren't captures of the T3 Code app itself. The GIFs play in real time.
+The screenshots and the GIF are rendered in Chrome from the theme's own CSS inside a mock of the T3 window, with [`../common/preview.py`](../common/preview.py). They are not captures of the T3 Code app itself. The GIF plays in real time at 10 frames a second; in the app the motion is smooth.
 
 ## Editing
 
-All shapes, paths, timings and colors live in `generate.py`. After changing it, run:
+Shapes, routes, timings and colours live in `generate.py`. After changing it, run from the repo root:
 
 ```sh
-python3 generate.py
+python3 deep-space/generate.py
+python3 common/preview.py deep-space --still 212
 ```
 
-This rewrites `background.svg`, `theme.css`, `theme.json`, `preview/gallery.svg` and `preview/timeline.json`. The toolkit checks that the SVG is valid XML and that the CSS stays under T3's 50,000-character limit. Deep Space currently uses about 20,100.
-
-To add an object, define its body facing +x with its front near the origin, then add an `Actor(...)` to the `cast` list. Use `rotate=False` for things that should keep their orientation (planets, the UFO), and `flip=True` for side-view bodies that travel right to left.
+The first command rewrites `theme.css` and `theme.json` here and in [`../deep-space-calm/`](../deep-space-calm/), plus `preview/gallery.html` and `preview/timeline.json`, and refuses to write CSS over T3's 100,000-character limit (this theme uses 49,565). The second re-renders the previews; `preview/timeline.json` lists when each sprite crosses, for picking a moment. The building blocks are in [`../common/themekit.py`](../common/themekit.py).

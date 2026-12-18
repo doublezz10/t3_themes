@@ -1,169 +1,241 @@
-"""Generate the Arctic T3 Code theme.
+"""Generate the Arctic T3 Code theme (and Arctic Calm).
 
-Dot-matrix polar animals take turns crossing behind the chat area, one or two
-on screen at a time, while snow falls. Three rounds, each in a shuffled order
-and with every animal on a different lane, make up one loop. See
-../common/themekit.py for how the background is built.
+A cross-section of the polar sea at night: moonlit peaks and a strip of sky
+above an ice shelf, cold water below it with the keels of the ice hanging
+down. Snow falls over everything. Birds cross the sky, penguins, a bear, a
+fox, a hare and a walrus walk the ice, and whales and a seal pass underneath,
+one or two on screen at a time.
 
     python3 generate.py
 
-The output is deterministic (fixed seeds).
+The output is deterministic (fixed seeds). See ../common/themekit.py for how
+the scene is put together.
 """
 import os
+import random
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
 import critters  # noqa: E402
-from themekit import (Actor, build_css, build_svg, dot_pattern, gallery_svg, parade, pulse, specks,  # noqa: E402
-                      spin, write_theme)
+from themekit import (Ambient, Route, Sprite, Stage, U, build_css, crossings, dotted, halftone,  # noqa: E402
+                      halftone_defs, lin, place, rad, scene_svg, specks, tile, walks, write_theme)
 
 OUT = os.path.dirname(os.path.abspath(__file__))
 
 # Navy for dark markings, ice blues for bodies, near-white for snowy fur and feathers.
-# Mid-tone blues so the same SVG reads on both the dark and the light background.
+# Mid-tone blues so the same drawings read on both the dark and the light background.
 N1, N2 = "#2c5684", "#3a6a9c"
 I1, I2, I3, W = "#5b9bd5", "#7fb3e3", "#a9cdef", "#e6f3ff"
+ORANGE = "#f2a65a"  # beaks and feet
+INK = "#0b1622"     # eyes and noses
 
-defs = (dot_pattern("d", 5, 1.75, [I1, I2, I1, I3, I1, I2, I1, W, I2])     # ice blue body
-        + dot_pattern("n", 5, 1.75, [N1, N2, N1, N2, I1, N1, N1, N2, I1])  # dark markings
-        + dot_pattern("w", 5, 1.75, [I3, W, I3, W, I2, W, I3, W, I3]))     # snowy white
-
-
-def dots(color, width=3, gap=5):
-    return f"fill='none' stroke='{color}' stroke-linecap='round' stroke-dasharray='0 {gap}' stroke-width='{width}'"
-
-
-def face_left(body):
-    """Mirror a +x-facing body for upright (rotate=False) walkers heading left."""
-    return f"<g transform='scale(-1,1)'>{body}</g>"
+# Shading: every fill is a top-lit gradient, bright and opaque (big dots) on
+# top, darker and fainter (small dots) underneath.
+GRADS = {
+    "d": lin("d", [(0, I3), (.45, I1, .92), (1, N2, .5)]),   # ice blue body
+    "n": lin("n", [(0, I1, .9), (.5, N2, .8), (1, N1, .45)]),  # dark markings
+    "w": lin("w", [(0, W), (.6, I3, .92), (1, I2, .55)]),    # snowy white
+}
 
 
-def flapping_wing(d, x, y, dur, fill="url(#w)"):
-    """A wing hinged at (x, y) that beats by squashing vertically through zero."""
-    return (f"<g transform='translate({x},{y})'><g>{pulse('1 1;1 -.55;1 1', dur)}"
-            f"<path d='{d}' fill='{fill}'/></g></g>")
+def sprite(name, art, box, size=1, plain="", **kw):
+    defs = "".join(g for key, g in GRADS.items() if f"url(#{key})" in art)
+    return Sprite(name, art, box, size, defs=defs, plain=plain, **kw)
 
 
-# ---------- Bodies: drawn facing +x, head near the origin ----------
-
-orca = ("<path d='M0,0C-6,-18-40,-30-90,-30L-112,-92L-130,-28C-180,-24-230,-14-260,-4L-300,-34L-290,0L-300,34L-260,4"
-        "C-220,14-160,26-100,28L-118,58L-80,28C-40,26-8,16 0,0Z' fill='url(#n)'/>"
-        "<ellipse cx='-42' cy='-10' rx='16' ry='6' fill='url(#w)'/>"
-        "<path d='M-20,12C-60,22-120,24-170,14C-120,16-60,12-20,4Z' fill='url(#w)'/>")
-
-narwhal = ("<path d='M0,0C-10,-20-60,-26-120,-20C-160,-14-190,-6-210,-2L-240,-24L-232,0L-240,24L-210,2"
-           "C-180,10-130,20-80,20C-40,20-10,12 0,0Z' fill='url(#d)'/>"
-           f"<path d='M-2,-4L118,-12' {dots(W, 3, 6)}/>"
-           "<path d='M-60,14L-84,34L-72,12Z' fill='url(#d)'>" + spin("0 -62 14;16 -62 14;0 -62 14", 2.4) + "</path>")
-
-beluga = ("<path d='M0,4C0,-20-20,-34-50,-32C-90,-36-150,-28-200,-12L-200,12C-150,26-90,30-40,26C-14,24 0,18 0,4Z' fill='url(#w)'/>"
-          "<path d='M-196,-10L-232,-34L-222,0L-232,34L-196,10Z' fill='url(#w)'>"
-          + spin("0 -200 0;-12 -200 0;12 -200 0;0 -200 0", 2.6) + "</path>"
-          "<path d='M-56,18L-80,40L-70,16Z' fill='url(#w)'/>")
-
-defs += ("<g id='pg'>" + spin("-7 0 30;7 0 30;-7 0 30", .55)
-         + "<ellipse rx='15' ry='30' fill='url(#n)'/><ellipse cx='5' cy='4' rx='9' ry='22' fill='url(#w)'/>"
-         "<circle cx='3' cy='-28' r='11' fill='url(#n)'/><path d='M12,-31L25,-27L12,-24Z' fill='url(#d)'/>"
-         "<path d='M-6,28L8,32M2,28L16,32' " + dots(I1, 3, 5) + "/></g>")
-penguins = ("<use href='#pg'/><use href='#pg' x='-52' y='4'/>"
-            "<g transform='translate(-102,10) scale(.8)'><use href='#pg'/></g>")
-
-# Birds are drawn seen from below, wings spread; flapping squashes the wingspan.
-defs += "<path id='ow' d='M14,-10C6,-46-14,-96-44,-118C-58,-92-62,-52-50,-12Z'/><path id='tw' d='M6,-4C-2,-34-6,-76 4,-118C-18,-86-30,-44-26,-4Z'/>"
-owl = ("<g fill='url(#w)'><g>" + pulse("1 1;1 .3;1 1", 1.1) + "<use href='#ow'/><use href='#ow' transform='scale(1,-1)'/></g>"
-       "<ellipse cx='-12' rx='42' ry='19'/><circle cx='28' r='17'/><path d='M-48,-11L-76,-16L-76,16L-48,11Z'/></g>"
-       "<path d='M44,-3L52,0L44,3Z' fill='url(#n)'/>")
-
-tern = ("<g fill='url(#w)'><g>" + pulse("1 1;1 .25;1 1", .55) + "<use href='#tw'/><use href='#tw' transform='scale(1,-1)'/></g>"
-        "<ellipse cx='-6' rx='34' ry='7'/><circle cx='26' r='8'/><path d='M-32,-4L-74,-22L-54,0L-74,22L-32,4Z'/></g>"
-        "<circle cx='26' r='5' fill='url(#n)'/><path d='M33,-2L46,0L33,2Z' fill='url(#d)'/>")
-
-defs += ("<g id='lg'><path d='M0,-4L3,24' " + dots(W, 3.4, 5) + ">"
-         + spin("0 0 -4;24 0 -4;0 0 -4;-24 0 -4;0 0 -4", .6) + "</path></g>")
-fox = ("<use href='#lg' x='6'/><use href='#lg' x='-74'/>"
-       "<path d='M-92,-20C-122,-30-152,-20-168,-2C-150,4-120,-2-96,-8Z' fill='url(#w)'/>"
-       "<path d='M56,-18L40,-26L36,-42L28,-30L20,-40L16,-28C0,-30-40,-32-80,-28C-96,-26-100,-12-92,-2"
-       "C-60,2-20,2 4,-2L30,-10Z' fill='url(#w)'/><circle cx='56' cy='-18' r='2.5' fill='" + N1 + "'/>")
-
-seal = ("<path d='M0,0C-4,-14-24,-22-50,-22C-90,-22-130,-14-160,-6L-188,-22L-180,0L-188,22L-160,6"
-        "C-130,14-90,20-50,20C-24,20-4,14 0,0Z' fill='url(#d)'/>"
-        "<path d='M-48,14L-70,36L-58,14Z' fill='url(#d)'>" + spin("0 -50 14;20 -50 14;0 -50 14", 1.6) + "</path>"
-        "<ellipse cx='-90' cy='-10' rx='28' ry='7' fill='url(#n)'/>"
-        f"<path d='M-4,2L14,-2M-4,6L14,8' {dots(W, 2, 4)}/>")
-
-walrus = ("<path d='M-138,0L66,0L50,18L-120,20Z' fill='url(#w)' opacity='.55'/>"  # ice floe, kept faint so the walrus reads first
-          "<g>" + pulse("1 1;1.03 .96;1 1", 3.2)
-          + "<path d='M40,-18C44,-40 22,-54 0,-52C-40,-50-90,-36-112,-6L-120,0L40,0Z' fill='url(#d)'/></g>"
-          "<circle cx='30' cy='-34' r='3' fill='" + N1 + "'/>"
-          f"<path d='M34,-14L38,14M24,-14L26,14' {dots(W, 3.4, 5)}/>")
-
-bear = ("<g>" + pulse("1 1;1 1.04;1 1", .8)
-        + "<path d='M84,-36C88,-40 88,-46 82,-48L64,-52C56,-56 46,-56 38,-50C20,-60-20,-64-60,-58C-90,-54-110,-40-112,-20"
-        "L-108,0L-92,0L-88,-16L-70,-14L-66,0L-50,0L-50,-14C-20,-12 0,-14 16,-18L18,0L34,0L36,-20L44,0L60,0L54,-26"
-        "C64,-30 74,-32 84,-36Z' fill='url(#w)'/><circle cx='50' cy='-54' r='6' fill='url(#w)'/>"
-        "<circle cx='84' cy='-44' r='3' fill='" + N1 + "'/></g>")
-
-hare = ("<g>" + "<animateTransform attributeName='transform' type='translate' dur='.7s' repeatCount='indefinite' "
-        "values='0 0;0 -46;0 0' keyTimes='0;.45;1' calcMode='spline' keySplines='.2 .7 .4 1;.6 0 .8 .3'/>"
-        "<path d='M30,-26C30,-40 18,-44 8,-40C-10,-44-40,-40-56,-24C-66,-12-60,0-46,0L10,0C24,0 30,-10 30,-26Z' fill='url(#w)'/>"
-        "<path d='M14,-40C4,-70 0,-80 6,-84C14,-74 20,-60 20,-42ZM22,-40C20,-66 24,-78 30,-80C34,-68 30,-52 26,-38Z' fill='url(#w)'/>"
-        "<circle cx='-58' cy='-18' r='9' fill='url(#w)'/></g>")
-
-puffin = (flapping_wing("M0,0C-10,-30-34,-44-56,-40C-40,-30-28,-16-22,0Z", -10, -4, .3, "url(#n)")
-          + "<ellipse cx='-20' cy='0' rx='34' ry='17' fill='url(#n)'/><ellipse cx='-12' cy='6' rx='22' ry='9' fill='url(#w)'/>"
-          "<circle cx='8' cy='-8' r='14' fill='url(#w)'/><path d='M20,-18L42,-6L20,4Z' fill='url(#d)'/>"
-          "<circle cx='10' cy='-12' r='3' fill='" + N1 + "'/>")
-
-# ---------- Snow: one tile of flakes, scrolled down in three layers for depth ----------
-defs += specks(56, I3, seed=5, radii=(1.4, 1.8, 2.4), opacities=(.35, .5, .7), twinkle_every=0,
-               drift=None).replace("<g ", "<g id='sn' ", 1)
+def eye(x, y, r=2.6):
+    return f"<circle cx='{x}' cy='{y}' r='{r}' fill='{INK}'/>"
 
 
-def snow_layer(dur, dx, scale, opacity, sway):
-    return (f"<g opacity='{opacity}'><g><animateTransform attributeName='transform' type='translate' dur='{sway}s' "
-            f"repeatCount='indefinite' values='0 0;24 0;0 0'/>"
-            f"<g transform='translate({dx},0) scale({scale})'><g><animateTransform attributeName='transform' type='translate' "
-            f"dur='{dur}s' repeatCount='indefinite' values='0 0;0 1000'/><use href='#sn'/><use href='#sn' y='-1000'/></g></g></g></g>")
+# ---------- Swimmers: side views, facing +x ----------
+
+orca = sprite("orca", (
+    "<path fill='url(#n)' d='M150,8C150,-14 120,-34 70,-38L46,-40C40,-70 30,-98 14,-112C16,-86 12,-58 4,-40C-50,-36-100,-22-128,-8"
+    "L-160,-30C-166,-18-160,-6-150,2C-160,10-166,22-160,34L-128,10C-90,26-30,42 40,40C100,38 140,28 150,8Z'/>"
+    "<path fill='url(#n)' d='M60,30C50,52 36,66 20,70C22,54 30,40 40,32Z'/>"
+    "<ellipse fill='url(#w)' cx='108' cy='-10' rx='16' ry='7' transform='rotate(-10 108 -10)'/>"
+    "<path fill='url(#w)' d='M148,12C120,30 60,40 0,36C40,30 100,22 148,12Z'/>"
+    "<path fill='url(#w)' d='M-40,24C-70,10-100,6-120,6C-100,16-70,26-40,30Z'/>"
+    "<path fill='url(#d)' d='M0,-36C-20,-36-44,-30-58,-22C-40,-22-18,-24 0,-28Z'/>"),
+    (-170, -116, 156, 74), 1.3)
+
+narwhal = sprite("narwhal", (
+    "<path fill='url(#d)' d='M120,4C120,-14 96,-28 50,-30C-10,-34-80,-22-130,-6L-166,-26C-170,-14-164,-4-154,2"
+    "C-164,8-170,18-166,30L-130,10C-80,24-10,32 50,28C96,26 120,18 120,4Z'/>"
+    "<path fill='url(#d)' d='M40,22C30,40 16,50 2,52C6,40 14,28 24,22Z'/>"
+    "<path fill='url(#w)' d='M112,12C80,24 20,28-40,22C10,20 70,16 112,12Z'/>"
+    "<circle fill='url(#n)' cx='-20' cy='-18' r='7'/><circle fill='url(#n)' cx='-56' cy='-12' r='5'/><circle fill='url(#n)' cx='14' cy='-22' r='5'/>"),
+    (-174, -40, 254, 58), 1.15,
+    plain=f"<path d='M118,-3L248,-20' {dotted(W, 3.2, 6)}/>" + eye(98, -6))
+
+beluga = sprite("beluga", (
+    "<path fill='url(#w)' d='M120,6C122,-6 116,-14 104,-16C104,-30 86,-38 62,-34C10,-40-70,-28-124,-8L-160,-28C-164,-16-158,-6-148,0"
+    "C-158,8-164,18-160,30L-124,10C-70,28 10,36 70,30C100,28 118,20 120,6Z'/>"
+    "<path fill='url(#w)' d='M50,24C42,42 28,52 14,54C18,42 24,30 34,24Z'/>"),
+    (-168, -44, 128, 60), 1.15, plain=eye(96, -6) + f"<path d='M104,8Q112,12 119,7' fill='none' stroke='{N1}' stroke-width='1.6'/>")
+
+seal = sprite("harp seal", (
+    "<path fill='url(#d)' d='M110,0C110,-12 96,-20 78,-18C60,-30 20,-34-30,-28C-70,-24-100,-14-124,-4L-156,-18C-160,-8-156,0-150,2"
+    "C-158,6-160,14-156,22L-124,8C-100,18-60,26-20,26C30,28 80,22 100,12C106,10 110,6 110,0Z'/>"
+    "<path fill='url(#d)' d='M30,22C24,36 12,44 0,46C4,36 10,26 18,22Z'/>"
+    "<path fill='url(#n)' d='M40,-27C10,-31-30,-28-60,-18C-30,-10 10,-10 40,-16Z'/>"
+    "<path fill='url(#w)' d='M96,12C60,22 10,26-30,22C10,18 60,14 96,12Z'/>"),
+    (-164, -38, 132, 50), 1.0,
+    plain=eye(88, -7) + f"<path d='M106,2L124,-2M106,5L124,8' {dotted(W, 1.8, 4)}/>")
+
+# ---------- Flyers: seen from below, wings spread, facing +x ----------
+OWL_W = "M14,-10C6,-46-14,-96-44,-118C-58,-92-62,-52-50,-12Z"
+TERN_W = "M6,-4C-2,-34-6,-76 4,-118C-18,-86-30,-44-26,-4Z"
+PUFF_W = "M4,-8C-4,-30-10,-56-4,-78C-22,-60-30,-34-28,-8Z"
 
 
-snow = snow_layer(60, 0, 1, .9, 9) + snow_layer(95, 530, .7, .55, 13)
+def both(d, fill):
+    return f"<path fill='{fill}' d='{d}'/><path fill='{fill}' d='{d}' transform='scale(1,-1)'/>"
 
-# ---------- Cast ----------
-# Paths start and end well off-screen. lanes = ((dx range), (dy range)) shifts
-# the path on each pass. Ground animals walk along the bottom with tight lanes.
-H = "M-{s},{y}C300,{a} 1000,{b} 2300,{c}"
-R = "M2300,{y}C1300,{a} 600,{b} -{e},{c}"
-ground = ((0, 0), (-15, 10))
-cast = [
-    Actor("orca", orca, 1.4, 18, H.format(s=800, y=560, a=500, b=620, c=540)),
-    Actor("narwhal", narwhal, 1.4, 22, R.format(y=430, a=470, b=380, c=440, e=500), flip=True),
-    Actor("beluga", beluga, 1.4, 22, H.format(s=600, y=500, a=560, b=450, c=520), opacity=.85),
-    Actor("penguins", penguins, 1.8, 26, "M-350,800L1900,800", rotate=False, lanes=ground, wander=0),
-    Actor("snowy owl", owl, 1.3, 16, H.format(s=400, y=280, a=220, b=330, c=240), lanes=((0, 0), (-80, 160))),
-    Actor("arctic fox", face_left(fox), 1.6, 20, "M1900,812L-450,812", rotate=False, lanes=ground, wander=0),
-    Actor("harp seal", seal, 1.4, 18, "M2200,300C1500,420 900,700-500,760", flip=True),
-    Actor("walrus", walrus, 1.3, 30, "M-350,800C200,790 600,812 1000,798S1600,790 1950,804", rotate=False, lanes=ground, wander=0),
-    Actor("polar bear", bear, 1.4, 26, "M-350,820L1950,820", rotate=False, lanes=ground, wander=0),
-    Actor("arctic tern", tern, 1.3, 11, R.format(y=330, a=260, b=380, c=300, e=300), lanes=((0, 0), (-120, 140))),
-    Actor("snow hare", face_left(hare), 1.3, 16, "M1900,826L-300,826", rotate=False, lanes=ground, wander=0),
-    Actor("puffin", puffin, 1.7, 13, H.format(s=300, y=360, a=300, b=420, c=340), lanes=((0, 0), (-120, 160))),
-]
 
-animals, loop, schedule = parade(cast, rounds=3, seed=23)
-svg = build_svg(defs, snow, animals)
+flat = lin("w", [(0, I2, .7), (.5, W), (1, I2, .7)])  # top views are lit along the body, wingtips fainter
+flat_n = lin("n", [(0, N1, .5), (.5, I1, .9), (1, N1, .5)])
 
-DARK = {"bg": "#0c1117", "glow": "rgba(111,168,220,.08)", "veil": "#0c111700", "veil_chat": "#0c111728"}
-LIGHT = {"bg": "#eef4f8", "glow": "rgba(91,155,213,.14)", "veil": "#eef4f826", "veil_chat": "#eef4f860"}
+
+def flyer(name, art, box, size, plain=""):
+    defs = (flat if "url(#w)" in art else "") + (flat_n if "url(#n)" in art else "")
+    return Sprite(name, art, box, size, defs=defs, plain=plain)
+
+
+owl = flyer("snowy owl", (
+    both(OWL_W, "url(#w)") + "<ellipse fill='url(#w)' cx='-12' rx='42' ry='19'/><circle fill='url(#w)' cx='28' r='17'/>"
+    "<path fill='url(#w)' d='M-48,-11L-76,-16L-76,16L-48,11Z'/>"),
+    (-80, -122, 56, 122), .75, plain=f"<path d='M43,-3L52,0L43,3Z' fill='{N1}'/>" + eye(34, -7, 2.2) + eye(34, 7, 2.2))
+
+tern = flyer("arctic tern", (
+    both(TERN_W, "url(#w)") + "<ellipse fill='url(#w)' cx='-6' rx='34' ry='7'/>"
+    "<path fill='url(#w)' d='M-32,-4L-74,-22L-54,0L-74,22L-32,4Z'/><circle fill='url(#n)' cx='26' r='9'/>"),
+    (-78, -122, 50, 122), .7, plain=f"<path d='M33,-2.5L47,0L33,2.5Z' fill='{ORANGE}'/>")
+
+puffin = flyer("puffin", (
+    both(PUFF_W, "url(#n)") + "<ellipse fill='url(#n)' cx='-8' rx='30' ry='14'/><circle fill='url(#w)' cx='22' r='12'/>"
+    "<path fill='url(#n)' d='M-34,-6L-50,0L-34,6Z'/>"),
+    (-54, -82, 52, 82), .8, plain=f"<path d='M31,-6L49,0L31,6Z' fill='{ORANGE}'/>" + eye(24, -5, 1.8) + eye(24, 5, 1.8))
+
+# ---------- Walkers: side views, facing +x, feet on y = 0 ----------
+PG = ("<ellipse fill='url(#n)' cx='0' cy='-34' rx='17' ry='32'/><ellipse fill='url(#w)' cx='6' cy='-30' rx='10' ry='24'/>"
+      "<circle fill='url(#n)' cx='4' cy='-68' r='12'/>")
+PG_PLAIN = (f"<path d='M14,-72L29,-67L14,-63Z' fill='{ORANGE}'/><circle cx='8' cy='-71' r='2' fill='{W}'/>"
+            f"<path d='M-5,0L7,2M5,0L17,2' stroke='{ORANGE}' stroke-width='4' stroke-linecap='round'/>")
+
+
+def trio(body):
+    return (body + f"<g transform='translate(-50,0) scale(.86)'>{body}</g>"
+            f"<g transform='translate(-94,0) scale(.62)'>{body}</g>")
+
+
+penguins = sprite("penguins", trio(PG), (-112, -84, 34, 6), 1.05, plain=trio(PG_PLAIN))
+
+bear = sprite("polar bear", (
+    "<path fill='url(#w)' d='M130,-46C130,-54 122,-60 112,-62L98,-68C94,-75 85,-77 80,-70C60,-82 30,-88 0,-88C-40,-92-84,-90-104,-72"
+    "C-118,-58-120,-36-116,-14L-118,0L-90,0L-88,-24C-80,-32-70,-32-64,-26L-62,0L-36,0L-36,-30C-10,-26 14,-28 30,-34L32,0L58,0L56,-36"
+    "C62,-40 68,-38 72,-32L78,0L104,0L92,-40C104,-37 120,-38 130,-46Z'/>"),
+    (-124, -94, 134, 4), 1.2, plain=eye(108, -57, 2.2) + eye(128, -48, 3))
+
+fox = sprite("arctic fox", (
+    "<path fill='url(#w)' d='M74,-44L58,-52L56,-68L46,-54L40,-66L34,-52C20,-56-20,-58-52,-52C-66,-50-72,-40-70,-28L-74,0L-64,0L-56,-24"
+    "C-48,-22-40,-22-32,-24L-30,0L-20,0L-16,-26C0,-24 14,-26 24,-30L30,0L40,0L40,-30L48,-34L56,0L66,0L58,-38C64,-40 70,-42 74,-44Z'/>"
+    "<path fill='url(#w)' d='M-62,-48C-90,-66-128,-62-146,-40C-122,-30-90,-30-66,-34Z'/>"),
+    (-152, -72, 80, 4), .95, plain=eye(58, -48, 2.2) + eye(74, -44, 2.6))
+
+hare = sprite("snow hare", (
+    "<path fill='url(#w)' d='M46,-30C48,-42 40,-50 30,-50C10,-60-30,-58-50,-40C-62,-28-60,-10-48,-6L-66,0L-36,0L-20,-8L10,-8L24,0L44,0"
+    "L30,-12C40,-16 46,-22 46,-30Z'/>"
+    "<path fill='url(#w)' d='M32,-48C24,-72 20,-90 26,-94C34,-84 38,-66 38,-48ZM22,-50C10,-70 2,-84 6,-90C16,-84 24,-68 28,-52Z'/>"
+    "<circle fill='url(#w)' cx='-56' cy='-30' r='9'/>"),
+    (-70, -98, 52, 4), .85, plain=eye(36, -36, 2.4))
+
+walrus = sprite("walrus", (
+    "<path fill='url(#d)' d='M70,-30C76,-52 60,-70 38,-70C10,-72-30,-62-70,-40C-96,-26-112,-10-120,0L60,0C68,-8 70,-18 70,-30Z'/>"
+    "<path fill='url(#d)' d='M24,0L62,0L50,-14ZM-120,0L-142,-9L-112,-12Z'/>"),
+    (-146, -76, 82, 6), 1.1,
+    plain=eye(50, -52, 2.6) + f"<path d='M58,-28L62,0M47,-28L49,0' {dotted(W, 3.4, 4.6)}/>")
+
+SWIMMERS = [orca, narwhal, beluga, seal]
+FLYERS = [owl, tern, puffin]
+WALKERS = [penguins, bear, fox, hare, walrus]
+
+# ---------- Scenery: two still pictures that meet at the ice line ----------
+LINE = "30vh"  # where the ice surface sits in the window
+
+sky = scene_svg(
+    halftone_defs(5)
+    + lin("m", [(0, I1, .6), (1, N2, .16)])                 # mountains in shadow
+    + lin("l", [(0, W, .95), (.7, I2, .4), (1, I1, .2)])    # moonlit faces
+    + lin("f", [(0, I1, .5), (1, N2, .2)])                  # far range
+    + rad("o", [(0, W), (.7, I3, .95), (1, I3, .7)])        # moon
+    + rad("h", [(0, I3, .34), (.5, I2, .12), (1, I1, 0)]),  # its halo
+    specks(70, W, seed=11, radii=(.8, 1.1, 1.5), opacities=(.25, .4, .6, .85), h=300),
+    halftone(
+        "<circle cx='760' cy='238' r='140' fill='url(#h)'/><circle cx='760' cy='238' r='34' fill='url(#o)'/>"
+        "<path fill='url(#f)' d='M0,400L0,330L90,300L170,335L260,285L360,340L450,310L540,345L640,290L740,335L830,305L930,350"
+        "L1020,300L1120,340L1230,280L1330,335L1420,305L1520,340L1600,315L1600,400Z'/>"
+        "<path fill='url(#m)' d='M40,400L150,322L210,350L310,256L400,338L460,306L560,400ZM1040,400L1130,330L1190,356L1280,270"
+        "L1350,330L1420,296L1540,400Z'/>"
+        "<path fill='url(#l)' d='M310,256L400,338L372,400L318,400ZM150,322L210,350L196,400L158,400ZM460,306L560,400L474,400Z"
+        "M1280,270L1350,330L1330,400L1288,400ZM1420,296L1540,400L1432,400ZM1130,330L1190,356L1176,400L1138,400Z'/>"
+        f"<path fill='{W}' d='M0,400L0,392C100,384 200,396 320,390C420,384 520,396 640,392C760,386 860,396 980,390"
+        "C1100,384 1220,396 1340,390C1440,386 1540,394 1600,390L1600,400Z'/>",
+        (0, 0, 1600, 400)),
+    h=400)
+
+water = scene_svg(
+    halftone_defs(5)
+    + lin("i", [(0, W), (.14, I2, .85), (.5, I1, .5), (1, N2, .16)], 0, 0, 0, 260, units=True)  # ice, fading with depth
+    + lin("b", [(0, I2, .44), (1, I1, .3)], 0, 0, 0, 560, units=True),                           # shafts of moonlight
+    # (art at or below 30% opacity draws no dots at all, so "faint" means .3 to .45)
+    halftone(
+        "<path fill='url(#b)' d='M300,0L400,0L250,600L90,600ZM820,0L890,0L800,600L690,600ZM1230,0L1340,0L1420,600L1250,600Z'/>"
+        "<path fill='url(#i)' d='M0,0L1600,0L1600,46C1560,60 1540,120 1500,150C1470,170 1440,110 1400,70C1360,44 1300,40 1240,52"
+        "C1200,60 1180,120 1150,190C1130,236 1100,240 1080,200C1050,130 1020,60 960,44C900,34 820,40 760,48C700,56 640,40 580,52"
+        "C540,60 520,140 480,210C460,250 430,250 410,210C380,140 360,70 300,50C240,36 180,44 130,60C100,70 80,120 50,130"
+        "C30,134 10,100 0,80Z'/>",
+        (0, 0, 1600, 600)),
+    h=600)
+
+SCENE = [(sky, place(1600, 400, y=f"calc({LINE} - {U(400)})")), (water, place(1600, 600, y=LINE))]
+
+# ---------- Snow: two tiles of flakes at different depths ----------
+def snow(n, color, seed, radii, opacities, size):
+    return tile(specks(n, color, seed=seed, radii=radii, opacities=opacities, w=size, h=size), size, size)
+
+
+far_snow = Ambient(snow(34, I3, 5, (1, 1.3, 1.7), (.3, .45, .6), 420), 420, 420, dur=44, slant=-6,
+                   light=snow(34, I1, 5, (1, 1.3, 1.7), (.3, .45, .6), 420))
+near_snow = Ambient(snow(15, W, 9, (2, 2.6, 3.3), (.5, .7, .9), 560), 560, 560, dur=30, slant=8,
+                    light=snow(15, I1, 9, (2, 2.6, 3.3), (.4, .55, .7), 560))
+
+# ---------- Cast: three stages that take turns ----------
+rng = random.Random(23)
+SLOT = 54
+GROUND = f"calc({LINE} - var(--workspace-topbar-height,52px))"  # the ice line, measured inside the chat area
+swimmers = Stage(SWIMMERS, crossings(5, rng, dur=(18, 24), y=(470, 900), reach=330, bend=130),
+                 SLOT, offset=0, seed=3, opacity=.95)
+flyers = Stage(FLYERS, crossings(4, rng, dur=(12, 16), y=(40, 230), reach=140, bend=50, tilt=70),
+               SLOT, offset=18, seed=5, mirror=False, pulse=("scale", "1 1", "1 .42", .34))
+walkers = Stage(WALKERS, walks(4, rng, dur=(24, 30), reach=190), SLOT, kind="ground", ground=GROUND, offset=33, seed=7,
+                pulse=("rotate", "-3deg", "3deg", .42))
+
+DARK = {"bg": "#0c1117", "veil": "#0c111700", "veil_chat": "#0c111730",
+        "under": [
+                  f"linear-gradient(#060a11,#0c1626 {LINE},#143246 {LINE},#0f2030 54vh,#0c1117 84vh)"]}
+LIGHT = {"bg": "#eef4f8", "veil": "#eef4f826", "veil_chat": "#eef4f850",
+         "under": [f"linear-gradient(#dbe8f2,#e9f1f7 {LINE},#c6ddee {LINE},#d9e9f4 54vh,#eef4f8 84vh)"]}
 DARK.update(accent="#5b9bd5", sidebar="#090d12", sheen=["#5b9bd5", "#8cc4ee", "#cfe8ff"])
 LIGHT.update(accent="#5b9bd5", sidebar="#e2eaf1")
-css = build_css(svg, DARK, LIGHT, critter=critters.PENGUIN)
-# Calm version: the same scene with nothing crossing it
-calm = build_svg(defs, snow)
-calm_css = build_css(calm, DARK, LIGHT, critter=critters.PENGUIN)
 
-gallery = gallery_svg(defs, cast, DARK["bg"], fit={"orca": (.8, 60, False)})
-write_theme(OUT, "arctic", "Arctic", svg, css, accent="#5b9bd5",
+# back to front: far snow, swimmers, walkers, near snow, flyers
+LAYERS = [far_snow, swimmers, walkers, near_snow, flyers]
+css = build_css(DARK, LIGHT, scene=SCENE, layers=LAYERS, critter=critters.PENGUIN)
+# Calm version: the same scene with nothing crossing it
+calm_css = build_css(DARK, LIGHT, scene=SCENE, layers=[far_snow, near_snow], critter=critters.PENGUIN)
+
+write_theme(OUT, "arctic", "Arctic", css, accent="#5b9bd5",
             dark_chrome={"canvas": DARK["bg"], "sidebar": "#090d12", "chrome": "#090d12", "toolbar": "#090d12"},
             light_chrome={"canvas": LIGHT["bg"], "sidebar": "#e2eaf1", "chrome": "#e2eaf1", "toolbar": "#e2eaf1"},
-            schedule=schedule, loop=loop, gallery=gallery,
-            calm=(calm, calm_css))
+            layers=LAYERS, sprites=SWIMMERS + FLYERS + WALKERS, gallery_bg=DARK["bg"], calm=(calm_css, [far_snow, near_snow]))

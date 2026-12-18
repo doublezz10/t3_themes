@@ -1,72 +1,287 @@
 {
  "id": "night-rain",
- "loop_seconds": 458.5,
+ "loop_seconds": 7680,
  "has_light": true,
  "schedule": [
   {
-   "name": "leaf",
-   "start": 0.5,
-   "end": 22.5
+   "name": "paper boat",
+   "start": 2.8,
+   "end": 30.8
   },
   {
-   "name": "paper boat",
-   "start": 36.5,
-   "end": 70.5
+   "name": "lost umbrella",
+   "start": 15.3,
+   "end": 31.3
   },
   {
    "name": "umbrella",
-   "start": 84.5,
-   "end": 114.5
+   "start": 66.9,
+   "end": 98.9
   },
   {
    "name": "gull",
-   "start": 128.5,
-   "end": 143.5
+   "start": 79.9,
+   "end": 99.9
   },
   {
-   "name": "paper boat",
-   "start": 157.5,
-   "end": 191.5
-  },
-  {
-   "name": "gull",
-   "start": 205.5,
-   "end": 220.5
+   "name": "cat",
+   "start": 131.7,
+   "end": 157.7
   },
   {
    "name": "leaf",
-   "start": 234.5,
-   "end": 256.5
+   "start": 142.6,
+   "end": 160.6
+  },
+  {
+   "name": "raincoat kid",
+   "start": 193.6,
+   "end": 221.6
+  },
+  {
+   "name": "lost umbrella",
+   "start": 207.1,
+   "end": 221.1
   },
   {
    "name": "umbrella",
-   "start": 270.5,
-   "end": 300.5
+   "start": 322.8,
+   "end": 350.8
   },
   {
    "name": "gull",
-   "start": 314.5,
-   "end": 329.5
+   "start": 335.3,
+   "end": 351.3
   },
   {
-   "name": "leaf",
-   "start": 343.5,
-   "end": 365.5
+   "name": "raincoat kid",
+   "start": 386.9,
+   "end": 418.9
   },
   {
-   "name": "umbrella",
-   "start": 379.5,
-   "end": 409.5
+   "name": "lost umbrella",
+   "start": 399.9,
+   "end": 419.9
+  },
+  {
+   "name": "cat",
+   "start": 451.7,
+   "end": 477.7
+  },
+  {
+   "name": "gull",
+   "start": 462.6,
+   "end": 480.6
   },
   {
    "name": "paper boat",
-   "start": 423.5,
-   "end": 457.5
+   "start": 513.6,
+   "end": 541.6
   },
   {
-   "name": "lightning",
-   "start": 17.8,
-   "end": 19.5
+   "name": "leaf",
+   "start": 527.1,
+   "end": 541.1
+  },
+  {
+   "name": "cat",
+   "start": 642.8,
+   "end": 670.8
+  },
+  {
+   "name": "leaf",
+   "start": 655.3,
+   "end": 671.3
+  },
+  {
+   "name": "raincoat kid",
+   "start": 706.9,
+   "end": 738.9
+  },
+  {
+   "name": "gull",
+   "start": 719.9,
+   "end": 739.9
+  },
+  {
+   "name": "paper boat",
+   "start": 771.7,
+   "end": 797.7
+  },
+  {
+   "name": "lost umbrella",
+   "start": 782.6,
+   "end": 800.6
+  },
+  {
+   "name": "umbrella",
+   "start": 833.6,
+   "end": 861.6
+  },
+  {
+   "name": "gull",
+   "start": 847.1,
+   "end": 861.1
+  },
+  {
+   "name": "cat",
+   "start": 962.8,
+   "end": 990.8
+  },
+  {
+   "name": "lost umbrella",
+   "start": 975.3,
+   "end": 991.3
+  },
+  {
+   "name": "paper boat",
+   "start": 1026.9,
+   "end": 1058.9
+  },
+  {
+   "name": "leaf",
+   "start": 1039.9,
+   "end": 1059.9
+  },
+  {
+   "name": "umbrella",
+   "start": 1091.7,
+   "end": 1117.7
+  },
+  {
+   "name": "gull",
+   "start": 1102.6,
+   "end": 1120.6
+  },
+  {
+   "name": "cat",
+   "start": 1153.6,
+   "end": 1181.6
+  },
+  {
+   "name": "lost umbrella",
+   "start": 1167.1,
+   "end": 1181.1
+  },
+  {
+   "name": "paper boat",
+   "start": 1282.8,
+   "end": 1310.8
+  },
+  {
+   "name": "leaf",
+   "start": 1295.3,
+   "end": 1311.3
+  },
+  {
+   "name": "umbrella",
+   "start": 1346.9,
+   "end": 1378.9
+  },
+  {
+   "name": "lost umbrella",
+   "start": 1359.9,
+   "end": 1379.9
+  },
+  {
+   "name": "raincoat kid",
+   "start": 1411.7,
+   "end": 1437.7
+  },
+  {
+   "name": "leaf",
+   "start": 1422.6,
+   "end": 1440.6
+  },
+  {
+   "name": "cat",
+   "start": 1473.6,
+   "end": 1501.6
+  },
+  {
+   "name": "gull",
+   "start": 1487.1,
+   "end": 1501.1
+  },
+  {
+   "name": "umbrella",
+   "start": 1602.8,
+   "end": 1630.8
+  },
+  {
+   "name": "gull",
+   "start": 1615.3,
+   "end": 1631.3
+  },
+  {
+   "name": "cat",
+   "start": 1666.9,
+   "end": 1698.9
+  },
+  {
+   "name": "leaf",
+   "start": 1679.9,
+   "end": 1699.9
+  },
+  {
+   "name": "raincoat kid",
+   "start": 1731.7,
+   "end": 1757.7
+  },
+  {
+   "name": "lost umbrella",
+   "start": 1742.6,
+   "end": 1760.6
+  },
+  {
+   "name": "paper boat",
+   "start": 1793.6,
+   "end": 1821.6
+  },
+  {
+   "name": "leaf",
+   "start": 1807.1,
+   "end": 1821.1
+  },
+  {
+   "name": "raincoat kid",
+   "start": 1922.8,
+   "end": 1950.8
+  },
+  {
+   "name": "cat",
+   "start": 1986.9,
+   "end": 2018.9
+  },
+  {
+   "name": "paper boat",
+   "start": 2051.7,
+   "end": 2077.7
+  },
+  {
+   "name": "umbrella",
+   "start": 2113.6,
+   "end": 2141.6
+  },
+  {
+   "name": "raincoat kid",
+   "start": 2242.8,
+   "end": 2270.8
+  },
+  {
+   "name": "paper boat",
+   "start": 2306.9,
+   "end": 2338.9
+  },
+  {
+   "name": "umbrella",
+   "start": 2371.7,
+   "end": 2397.7
+  },
+  {
+   "name": "raincoat kid",
+   "start": 2433.6,
+   "end": 2461.6
   }
  ]
 }

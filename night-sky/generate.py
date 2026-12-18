@@ -1,22 +1,25 @@
-"""Generate the Night Sky T3 Code theme.
+"""Generate the Night Sky T3 Code theme (and Night Sky Calm).
 
-A calm, clear night: a slowly turning starfield with a faint Milky Way,
-constellations that take turns drawing themselves line by line (one or two at a
-time, in a different part of the sky each time), plus occasional shooting stars,
-a blinking satellite and a slow comet. See ../common/themekit.py for how the
-background is built.
+A clear night over wooded hills: a still starfield with the Milky Way's dust
+across it, a thin crescent moon, and stars that twinkle in two slow rhythms.
+Constellations take turns fading in somewhere in the sky, holding for a while
+and fading out again. Now and then a shooting star burns out, a satellite
+slides over, or a comet drifts by.
 
     python3 generate.py
 
-The output is deterministic (fixed seeds).
+The output is deterministic (fixed seeds). See ../common/themekit.py for how
+the scene is put together.
 """
+import math
 import os
 import random
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
 import critters  # noqa: E402
-from themekit import blink, build_css, build_svg, gallery_svg, shift_path, specks, write_theme  # noqa: E402
+from themekit import (REST, Ambient, Route, Sprite, Stage, build_css, halftone, halftone_defs, lin, rad,  # noqa: E402
+                      scene_svg, specks, squeeze, tile, write_theme)
 
 OUT = os.path.dirname(os.path.abspath(__file__))
 rng = random.Random(5)
@@ -24,11 +27,6 @@ rng = random.Random(5)
 BG = "#0a0d18"
 W, C, P, V = "#e8f0ff", "#8fe3ff", "#9db8ff", "#c9b8ff"  # white, cyan, pale blue, pale violet
 LINE = "#8fb8ff"
-
-
-def kt(t, loop):
-    return f"{t / loop:.4f}"
-
 
 # ---------------------------------------------------------------------------
 # Constellations: stars (x, y) and the strokes that connect them (index lists)
@@ -49,147 +47,83 @@ CONSTELLATIONS = {
                  [[1, 0, 2], [0, 3, 4, 5, 6, 7, 8, 9, 10, 11]]),
 }
 SIZE = {"lyra": 2.6, "cassiopeia": 1.9}  # small ones drawn bigger; others fit ~320 wide
+# the brightest star(s) of each figure, drawn a little larger
+BRIGHT = {"big dipper": (0, 6), "cassiopeia": (2,), "orion": (2, 6, 7), "cygnus": (4,), "lyra": (0,), "leo": (0, 7),
+          "scorpius": (4,)}
 
 
-def centered(pts):
-    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
-    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
-    return [(round(x - cx), round(y - cy)) for x, y in pts], (max(xs) - min(xs), max(ys) - min(ys))
+class Plain(Sprite):
+    """A sprite drawn as it is, without the dot screen: thin lines and tiny
+    stars would be lost in it."""
+
+    def svg(self):
+        x0, y0, x1, y1 = self.box
+        return squeeze(f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='{x0:g} {y0:g} {x1 - x0:g} {y1 - y0:g}'>"
+                       + (f"<defs>{self.defs}</defs>" if self.defs else "") + f"{self.plain}</svg>")
 
 
-def constellation_body(name, animated=None):
-    """Stars plus connecting lines. animated: (loop, passes) adds the draw-in animation."""
+def sparkle(sid, core, arm, far):
+    """A dot-matrix star: a core, four dots around it and four fainter ones further out."""
+    dots = "".join(f"<circle cx='{x}' cy='{y}' r='{arm}'/>" for x, y in ((5, 0), (-5, 0), (0, 5), (0, -5)))
+    outer = "".join(f"<circle cx='{x}' cy='{y}' r='{far}'/>" for x, y in ((10, 0), (-10, 0), (0, 10), (0, -10))) if far else ""
+    return (f"<g id='{sid}'><circle r='11' fill='{C}' opacity='.1'/><g fill='{C}' opacity='.8'>{dots}</g>"
+            + (f"<g fill='{P}' opacity='.5'>{outer}</g>" if outer else "") + f"<circle r='{core}' fill='{W}'/></g>")
+
+
+def constellation(name):
+    """A sprite: the joining lines (dotted, faint) with a sparkle on every star."""
     pts, strokes = CONSTELLATIONS[name]
-    pts, _ = centered(pts)
-    d = "".join("M" + "L".join(f"{pts[i][0]},{pts[i][1]}" for i in s) for s in strokes)
-    anim = ""
-    if animated:
-        loop, passes = animated
-        # Lines: hidden (offset 1) until 2 s in, draw over 7 s, hold, reset while invisible.
-        kts, vals = ["0"], ["1"]
-        for s, e in passes:
-            kts += [kt(s, loop), kt(s + 2, loop), kt(s + 9, loop), kt(e, loop)]
-            vals += ["1", "1", "0", "0"]
-        kts.append("1")
-        vals.append("1")
-        anim = (f"<animate attributeName='stroke-dashoffset' dur='{loop:g}s' repeatCount='indefinite' "
-                f"keyTimes='{';'.join(kts)}' values='{';'.join(vals)}'/>")
-        lines = (f"<path d='{d}' pathLength='1' stroke-dasharray='1' fill='none' stroke='{LINE}' "
-                 f"stroke-width='1.3' stroke-linecap='round' opacity='.55'>{anim}</path>")
-    else:
-        lines = f"<path d='{d}' fill='none' stroke='{LINE}' stroke-width='1.3' stroke-linecap='round' opacity='.55'/>"
-    stars = "".join(f"<use href='#s' x='{x}' y='{y}'/>" for x, y in pts)
-    return lines + stars
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    w, h = max(xs) - min(xs), max(ys) - min(ys)
+    k = SIZE.get(name, min(1.6, 320 / max(w, h)))  # scale on screen; the art below is drawn at screen size
+    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    pts = [(round((x - cx) * k), round((y - cy) * k)) for x, y in pts]
+    box = (round(-w * k / 2 - 16), round(-h * k / 2 - 16), round(w * k / 2 + 16), round(h * k / 2 + 16))
+    big = BRIGHT.get(name, ())
+    d = "".join("M" + "L".join(f"{pts[i][0]},{pts[i][1]}" for i in st) for st in strokes)
+    lines = (f"<path d='{d}' fill='none' stroke='{LINE}' stroke-width='1.9' stroke-linecap='round' "
+             f"stroke-dasharray='0 5.5' opacity='.66'/>")
+    stars = "".join(f"<use href='#{'b' if i in big else 's'}' x='{x}' y='{y}'/>" for i, (x, y) in enumerate(pts))
+    return Plain(name, "", box, defs=sparkle("s", 2.4, 1.1, 0) + sparkle("b", 3.3, 1.4, .9), plain=lines + stars)
 
+
+FIGURES = [constellation(n) for n in CONSTELLATIONS]
 
 # ---------------------------------------------------------------------------
-# Schedule: constellations take turns, 3 shuffled rounds, at most two visible
-# ---------------------------------------------------------------------------
-NAMES = list(CONSTELLATIONS)
-SHOW, STEP = 26, 15  # each one is visible ~26 s; the next starts 15 s later
-ROUNDS = 3
-SPOTS = [(420, 280), (1180, 270), (800, 230), (430, 620), (1190, 630), (640, 440), (980, 420)]
-
-order, last = [], None
-for _ in range(ROUNDS):
-    r = NAMES[:]
-    rng.shuffle(r)
-    if r[0] == last:
-        r[0], r[1] = r[1], r[0]
-    order += r
-    last = r[-1]
-
-t, passes, prev_spot = .5, [], None
-for name in order:
-    spot = rng.choice([s for s in SPOTS if s != prev_spot])
-    passes.append((name, t, t + SHOW, spot))
-    prev_spot = spot
-    t += STEP
-LOOP = round(passes[-1][2] + 1, 1)
-
-
-def scale_for(name):
-    _, (w, h) = centered(CONSTELLATIONS[name][0])
-    return SIZE.get(name, min(1.6, 320 / max(w, h)))
-
-
-sky_figures = ""
-for name in NAMES:
-    mine = [(s, e, spot) for n, s, e, spot in passes if n == name]
-    k_op, v_op = ["0"], ["0"]
-    for s, e, _ in mine:
-        k_op += [kt(s, loop=LOOP), kt(s + 3, LOOP), kt(e - 4, LOOP), kt(e, LOOP)]
-        v_op += ["0", "1", "1", "0"]
-    k_op.append("1")
-    v_op.append("0")
-    # Move to the next spot while invisible (discrete jumps at the end of each pass).
-    k_tr = ["0"] + [kt(e, LOOP) for s, e, _ in mine[:-1]]
-    v_tr = [f"{x} {y}" for _, _, (x, y) in mine]
-    body = constellation_body(name, (LOOP, [(s, e) for s, e, _ in mine]))
-    sky_figures += (f"<g opacity='0'><animate attributeName='opacity' dur='{LOOP:g}s' repeatCount='indefinite' "
-                    f"keyTimes='{';'.join(k_op)}' values='{';'.join(v_op)}'/>"
-                    f"<animateTransform attributeName='transform' type='translate' calcMode='discrete' dur='{LOOP:g}s' "
-                    f"repeatCount='indefinite' keyTimes='{';'.join(k_tr)}' values='{';'.join(v_tr)}'/>"
-                    f"<g transform='scale({scale_for(name):.2g})'>{body}</g></g>")
-
-
-# ---------------------------------------------------------------------------
-# Things that move: shooting stars, a satellite, a comet
-# ---------------------------------------------------------------------------
-def travel(body, base, starts, dur, offsets, fade=(0, 0), rotate=True, opacity=1):
-    """Cross `base` (shifted by offsets[k]) during [starts[k], starts[k]+dur]; hidden otherwise."""
-    n = len(starts)
-    sub = "".join(shift_path(base, dx, dy) for dx, dy in offsets)
-    k_m, v_m, k_o, v_o = ["0"], ["0"], ["0"], ["0"]
-    for k, s in enumerate(starts):
-        e = s + dur
-        k_m += [kt(s, LOOP), kt(e, LOOP)]
-        v_m += [f"{k / n:.4g}", f"{(k + 1) / n:.4g}"]
-        k_o += [kt(s, LOOP), kt(s + fade[0], LOOP), kt(e - fade[1], LOOP), kt(e, LOOP)]
-        v_o += ["0", "1", "1", "0"]
-    k_m.append("1")
-    v_m.append("1")
-    k_o.append("1")
-    v_o.append("0")
-    rot = " rotate='auto'" if rotate else ""
-    return (f"<g opacity='0'><animate attributeName='opacity' dur='{LOOP:g}s' repeatCount='indefinite' "
-            f"keyTimes='{';'.join(k_o)}' values='{';'.join(v_o)}'/>"
-            f"<animateMotion dur='{LOOP:g}s' repeatCount='indefinite' calcMode='linear' keyPoints='{';'.join(v_m)}' "
-            f"keyTimes='{';'.join(k_m)}'{rot} path='{sub}'/><g opacity='{opacity:g}'>{body}</g></g>")
-
-
-METEOR = (f"<path d='M-170,0L0,0' stroke='url(#mt)' stroke-width='2.4' stroke-linecap='round' stroke-dasharray='0 6' fill='none'/>"
-          f"<circle r='2.6' fill='{W}'/><circle r='6' fill='{C}' opacity='.25'/>")
-SATELLITE = f"<circle r='1.8' fill='{W}'>{blink('1;.15;1', 1.6)}</circle>"
-COMET = (f"<g stroke='url(#ct)' stroke-linecap='round' stroke-dasharray='0 7' fill='none' stroke-width='2.6'>"
-         "<path d='M-6,0L-260,0'/><path d='M-6,-3L-220,-20'/><path d='M-6,3L-230,18'/></g>"
-         f"<circle r='14' fill='{C}' opacity='.1'/><circle r='8' fill='{C}' opacity='.25'/><circle r='3.6' fill='{W}'/>")
-
-# Shooting stars: every 18-40 s, alternating two directions, at random spots in the upper sky.
-meteor_times, t = [], 9.0
-while t < LOOP - 4:
-    meteor_times.append(round(t, 1))
-    t += rng.uniform(18, 40)
-m_right = meteor_times[0::2]
-m_left = meteor_times[1::2]
-movers = travel(METEOR, "M0,0L460,230", m_right, 1.3, [(rng.randint(150, 1000), rng.randint(60, 380)) for _ in m_right],
-                fade=(.15, .45))
-movers += travel(METEOR, "M0,0L-460,230", m_left, 1.3, [(rng.randint(600, 1450), rng.randint(60, 380)) for _ in m_left],
-                 fade=(.15, .45))
-# Satellite: two slow crossings per loop.
-sat_times = [round(LOOP * .18, 1), round(LOOP * .66, 1)]
-movers += travel(SATELLITE, "M-60,0L1660,140", sat_times, 75, [(0, rng.randint(120, 600)) for _ in sat_times],
-                 fade=(0, 0), rotate=False, opacity=.9)
-# Comet: one slow pass per loop, right to left across the upper sky.
-comet_time = round(LOOP * .42, 1)
-movers += travel(COMET, "M1950,110L-450,430", [comet_time], 60, [(0, rng.randint(0, 120))], fade=(0, 0), opacity=.9)
-
-# ---------------------------------------------------------------------------
-# The sky itself: Milky Way glow, two tiled layers of faint stars, brighter twinklers
+# Things that cross the sky: shooting stars, a satellite, a comet
+# (drawn facing +x; their dots sit on the row y = 2.5 of the halftone screen)
 # ---------------------------------------------------------------------------
 
 
-def star_tile(pid, w, h, n, seed):
+def streak(name, length, size, bright=1.0):
+    art = f"<path fill='url(#t)' d='M{-length},2.5L0,-.6L0,5.6Z'/>"
+    return Sprite(name, art, (-length - 6, -9.5, 12, 14.5), size, glow=1.2,
+                  defs=lin("t", [(0, C, 0), (.55, C, .5 * bright), (1, W, bright)], -length, 0, 0, 0, units=True),
+                  plain=f"<circle cy='2.5' r='6' fill='{C}' opacity='.22'/><circle cy='2.5' r='2.7' fill='{W}'/>")
+
+
+shooting_star = streak("shooting star", 180, 1)
+faint_meteor = streak("faint meteor", 110, .8, .8)
+
+comet = Sprite("comet", (
+    "<path fill='url(#t)' d='M2,-4L-150,-22C-230,-30-285,-22-300,-10C-250,-8-200,-4-150,2.5C-200,9-250,14-300,18"
+    "C-285,28-230,36-150,27L2,9Z'/>"),
+    (-306, -40, 22, 45), .9, glow=1.6,
+    defs=lin("t", [(0, C, 0), (.5, P, .42), (.86, C, .8), (1, W, 1)], -300, 0, 0, 0, units=True),
+    plain=(f"<circle cy='2.5' r='15' fill='{C}' opacity='.1'/><circle cy='2.5' r='8.5' fill='{C}' opacity='.26'/>"
+           f"<circle cy='2.5' r='3.8' fill='{W}'/>"))
+
+satellite = Plain("satellite", "", (-8, -8, 8, 8),
+                  plain=f"<circle r='6' fill='{C}' opacity='.16'/><circle r='2' fill='{W}'/>")
+
+# ---------------------------------------------------------------------------
+# Scenery: one still picture. Faint stars, the Milky Way, a crescent moon and
+# two ridges of hills with a treeline, lit along their tops.
+# ---------------------------------------------------------------------------
+
+
+def star_pattern(pid, w, h, n, seed):
+    """A tile of faint stars; two tiles of unrelated sizes never visibly repeat."""
     r = random.Random(seed)
     s = f"<pattern id='{pid}' width='{w}' height='{h}' patternUnits='userSpaceOnUse'>"
     for _ in range(n):
@@ -198,49 +132,118 @@ def star_tile(pid, w, h, n, seed):
     return s + "</pattern>"
 
 
-defs = (star_tile("p1", 331, 277, 22, 1) + star_tile("p2", 523, 419, 20, 2)
-        + f"<radialGradient id='mw'><stop offset='0' stop-color='{V}' stop-opacity='.10'/>"
-        f"<stop offset='1' stop-color='{V}' stop-opacity='0'/></radialGradient>"
-        f"<linearGradient id='mt' gradientUnits='userSpaceOnUse' x1='-170' x2='0'><stop offset='0' stop-color='{C}' stop-opacity='0'/>"
-        f"<stop offset='1' stop-color='{W}'/></linearGradient>"
-        f"<linearGradient id='ct' gradientUnits='userSpaceOnUse' x1='-260' x2='0'><stop offset='0' stop-color='{C}' stop-opacity='0'/>"
-        f"<stop offset='1' stop-color='{C}' stop-opacity='.9'/></linearGradient>"
-        f"<g id='s'><circle r='6' fill='{C}' opacity='.16'/><circle r='2.4' fill='{W}'/></g>")
+# One pine, standing on the origin, 100 tall; the wood below is this shape many times over.
+PINE = "M0,-100L14,-70L7,-70L22,-40L12,-40L30,-8L4,-8L4,0L-4,0L-4,-8L-30,-8L-12,-40L-22,-40L-7,-70L-14,-70Z"
+FAR_RIDGE = ("M0,1000L0,846C120,806 220,796 330,818C430,838 520,806 640,792C760,778 850,806 960,824"
+             "C1080,844 1180,796 1300,782C1420,770 1520,806 1600,818L1600,1000Z")
+NEAR_RIDGE = ("M0,1000L0,926C160,902 300,898 420,914C560,934 700,950 820,946C960,940 1080,924 1220,904"
+              "C1360,888 1480,896 1600,914L1600,1000Z")
 
-sky = ("<g><animateTransform attributeName='transform' type='translate' dur='240s' repeatCount='indefinite' values='0 0;-30 -10;0 0'/>"
-       "<ellipse cx='800' cy='500' rx='1100' ry='170' fill='url(#mw)' transform='rotate(-24 800 500)'/>"
-       "<rect x='-60' y='-40' width='1720' height='1080' fill='url(#p1)'/>"
-       "<rect x='-60' y='-40' width='1720' height='1080' fill='url(#p2)'/>"
-       + specks(14, W, seed=3, radii=(1.3, 1.7, 2.1), opacities=(.55, .7, .9), twinkle_every=2, twinkle=(3, 8), drift=None)
-       + specks(10, C, seed=4, radii=(1.2, 1.5), opacities=(.45, .6, .8), twinkle_every=2, twinkle=(4, 9), drift=None)
-       + specks(6, V, seed=6, radii=(1.2, 1.5), opacities=(.45, .6), twinkle_every=3, twinkle=(5, 9), drift=None)
-       + "</g>")
 
-svg = build_svg(defs, sky, sky_figures, movers)
-DARK = {"bg": BG, "glow": "rgba(110,130,255,.06)", "veil": "#0a0d1800", "veil_chat": "#0a0d1828"}
+def ridge_y(x):
+    """Height of the near ridge at x (close enough to stand a tree on)."""
+    pts = [(0, 926), (150, 905), (300, 900), (420, 914), (620, 940), (820, 946), (1020, 934), (1220, 904), (1400, 892), (1600, 914)]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return pts[-1][1]
+
+
+def wood(seed):
+    """Pines in two stands, left and right, thinning out toward the middle."""
+    r, out = random.Random(seed), ""
+    for lo, hi, n in ((10, 560, 10), (1060, 1590, 10), (600, 1040, 2)):
+        for x in sorted(r.randint(lo, hi) for _ in range(n)):
+            k = r.choice((.46, .58, .7, .84, 1))
+            out += f"<use href='#t' transform='translate({x},{ridge_y(x) + 5:.0f}) scale({k:g})'/>"
+    return out
+
+
+MOON = "M1440,264A36,36 0 1,1 1440,336A21,36 0 1,0 1440,264Z"
+# the Milky Way: one long faint band of fine dust, with a few denser clouds in it
+CLOUDS = ((420, 486, 250, 52), (760, 452, 300, 70), (1090, 492, 280, 76), (1420, 462, 230, 50))
+
+scene = scene_svg(
+    star_pattern("p1", 331, 277, 16, 1) + star_pattern("p2", 523, 419, 14, 2)
+    + halftone_defs(5) + halftone_defs(4, angle=27, s="b")
+    + rad("m", [(0, "#6870b6", .45), (.7, "#5c64aa", .39), (1, "#5c64aa", .22)])  # Milky Way: fine dust
+    + rad("c", [(0, "#8a92da", .2), (1, "#8a92da", 0)])                            # denser clouds in it
+    + lin("f", [(0, "#7f93dc", .8), (.3, "#4a5aa6", .42), (1, "#2c3a70", .14)], 0, 776, 0, 930, units=True)  # far ridge
+    + lin("n", [(0, "#93a8ee", .9), (.3, "#5567b4", .48), (1, "#2c3a70", .16)], 0, 884, 0, 1000, units=True)  # near ridge
+    + lin("p", [(0, "#a9bcf6", .95), (.45, "#5d70bc", .6), (1, "#33427c", .26)])                               # pines
+    + f"<path id='t' d='{PINE}'/><path id='r1' d='{FAR_RIDGE}'/><path id='r2' d='{NEAR_RIDGE}'/><g id='w'>{wood(8)}</g>",
+    "<rect width='1600' height='900' fill='url(#p1)'/><rect width='1600' height='900' fill='url(#p2)'/>",
+    specks(12, W, seed=3, radii=(1.2, 1.5, 1.9), opacities=(.45, .6, .85), h=780),
+    specks(6, C, seed=4, radii=(1.1, 1.4), opacities=(.4, .55, .75), h=780),
+    halftone("<g transform='rotate(-24 800 470)'><ellipse cx='870' cy='470' rx='1120' ry='104' fill='url(#m)'/><g fill='url(#c)'>"
+             + "".join(f"<ellipse cx='{x}' cy='{y}' rx='{rx}' ry='{ry}'/>" for x, y, rx, ry in CLOUDS) + "</g></g>",
+             (0, 0, 1600, 1000), s="b"),
+    # the hills hide the stars behind them, then catch a little light along their tops
+    "<use href='#r1' fill='#0a0e1c'/><g fill='#070a13'><use href='#r2'/><use href='#w'/></g>",
+    halftone(
+        f"<circle cx='1440' cy='300' r='35' fill='{P}' opacity='.4'/><path d='{MOON}' fill='{W}' transform='rotate(-28 1440 300)'/>"
+        "<use href='#r1' fill='url(#f)'/><use href='#r2' fill='url(#n)'/><use href='#w' fill='url(#p)'/>",
+        (0, 0, 1600, 1000)))
+
+# ---------------------------------------------------------------------------
+# Twinkling: two tiles of brighter stars, each fading on its own slow rhythm
+# ---------------------------------------------------------------------------
+
+
+def twinkle_tile(n, seed, w, h, colors):
+    r = random.Random(seed)
+    dots = "".join(f"<circle cx='{r.randint(8, w - 8)}' cy='{r.randint(8, h - 8)}' r='{r.choice((1.2, 1.5, 1.8, 2.2)):g}' "
+                   f"fill='{r.choice(colors)}' opacity='{r.choice((.6, .75, .95)):g}'/>" for _ in range(n))
+    return tile(dots, w, h)
+
+
+twinkle_a = Ambient(twinkle_tile(16, 21, 797, 613, (W, W, C)), 797, 613, move=None, twinkle=(.12, 4.3))
+twinkle_b = Ambient(twinkle_tile(14, 22, 1031, 877, (W, P, V)), 1031, 877, move=None, twinkle=(.18, 6.7))
+
+# ---------------------------------------------------------------------------
+# Stages
+# ---------------------------------------------------------------------------
+# Constellations: each one fades in at one of these spots, holds and fades out.
+# Seven figures and seven spots; the order of figures is 15 long, so every
+# figure visits every spot before the loop repeats.
+SPOTS = [(190, 240), (1140, 255), (660, 175), (200, 610), (1130, 650), (430, 715), (880, 700)]
+figures = Stage(FIGURES, [Route(f"M{x},{y}", 26, at=round(rng.uniform(1, 3), 1), fade=(3, 4)) for x, y in SPOTS],
+                31, kind="upright", mirror=False, seed=4, seg=40)
+
+# Shooting stars: one to two seconds each, a few per couple of minutes, with turns skipped in between.
+METEOR_SLOT = 13
+meteor_routes = []
+for go in (1, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1):
+    if not go:
+        meteor_routes.append(REST)
+        continue
+    left = rng.random() < .5
+    x, y = (rng.randint(620, 1260), rng.randint(40, 330)) if left else (rng.randint(60, 760), rng.randint(40, 330))
+    dx, dy = rng.randint(380, 500) * (-1 if left else 1), rng.randint(170, 260)
+    meteor_routes.append(Route(f"M{x},{y}L{x + dx},{y + dy}", round(rng.uniform(1.1, 1.5), 1),
+                               at=round(rng.uniform(.5, METEOR_SLOT - 2.5), 1), fade=(.15, .5)))
+meteors = Stage([shooting_star, faint_meteor], meteor_routes, METEOR_SLOT, mirror=False, offset=6, seed=2)
+
+# A satellite and a comet: slow, straight, well apart.
+drifters = Stage([satellite, comet],
+                 # above the new-thread heading, or between the composer and the hills
+                 [Route("M-60,150L1660,300", 76, at=2), REST, Route("M1900,80L-400,380", 62, at=6),
+                  Route("M-380,700L1900,520", 70, at=4), REST],
+                 84, mirror=False, offset=40, seed=6, seg=90, pulse=("opacity", "1", ".72", 1.1))
+
+DARK = {"bg": BG, "veil": "#0a0d1800", "veil_chat": "#0a0d1830",
+        "under": ["radial-gradient(ellipse at 50% 0%,#6e82ff12,#0000 60%)",
+                  "linear-gradient(#0000 52%,#14224a55 84%,#1c2f6070)"]}
 DARK.update(accent="#7aa8ff", sidebar="#080a12", sheen=["#7aa8ff", "#8fe3ff", "#c9b8ff"])
-css = build_css(svg, DARK, critter=critters.OWL)
-# Calm version: the same scene with nothing crossing it
-calm = build_svg(defs, sky, sky_figures)
-calm_css = build_css(calm, DARK, critter=critters.OWL)
 
+# back to front: twinkling stars, constellations, the slow drifters, shooting stars
+LAYERS = [twinkle_a, twinkle_b, figures, drifters, meteors]
+css = build_css(DARK, scene=scene, layers=LAYERS, critter=critters.OWL)
+# Calm version: the same sky with nothing crossing it
+CALM = [twinkle_a, twinkle_b, figures]
+calm_css = build_css(DARK, scene=scene, layers=CALM, critter=critters.OWL)
 
-class Figure:  # minimal stand-in for Actor in the gallery
-    def __init__(self, name, body):
-        self.name, self.body = name, body
-
-
-figures = [Figure(n, f"<g transform='scale({scale_for(n) * .75:.2g})'>{constellation_body(n)}</g>") for n in NAMES]
-figures += [Figure("shooting star", METEOR), Figure("comet", f"<g transform='scale(.8)'>{COMET}</g>"),
-            Figure("satellite", f"<g transform='scale(2.5)'>{SATELLITE}</g>")]
-fit = {f.name: (1, -48, False) for f in figures}
-fit["shooting star"] = (1, 40, False)
-fit["comet"] = (1, 50, False)
-gallery = gallery_svg(defs, figures, BG, cols=5, cell_w=360, cell_h=300, fit=fit)
-
-schedule = [{"name": n, "start": round(s, 2), "end": round(e, 2)} for n, s, e, _ in passes]
-notes = {"shooting_stars": meteor_times, "satellite": sat_times, "comet": comet_time}
-write_theme(OUT, "night-sky", "Night Sky", svg, css, accent="#7aa8ff",
+write_theme(OUT, "night-sky", "Night Sky", css, accent="#7aa8ff",
             dark_chrome={"canvas": BG, "sidebar": "#080a12", "chrome": "#080a12", "toolbar": "#080a12"},
-            schedule=schedule, loop=LOOP, gallery=gallery, notes=notes,
-            calm=(calm, calm_css))
+            layers=LAYERS, sprites=FIGURES + [shooting_star, faint_meteor, comet, satellite], gallery_bg=BG,
+            calm=(calm_css, CALM))

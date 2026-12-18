@@ -1,58 +1,64 @@
 # Aurora
 
-Northern lights in dots. Curtains of green and violet light ripple over snow-capped mountains and a pine forest, under a twinkling starfield. Every so often the aurora flares up and lights the snow green, a shooting star or fireball streaks past, a satellite drifts across, or birds fly by, with long, uneven quiet stretches in between. Dark mode only.
+Curtains of northern lights ripple over snow-capped ranges and a pine forest. They sway, stretch and brighten on separate clocks, and now and then one flares. Shooting stars, a fireball, a satellite and flocks of birds cross at uneven intervals. Dark mode only.
 
 ![Home screen](preview/home.gif)
 
 ## Screenshots
 
-| New thread | Inside a conversation |
-| --- | --- |
-| ![New thread screen](preview/home.png) | ![Conversation screen](preview/conversation.png) |
+| | New thread | Inside a conversation |
+| --- | --- | --- |
+| **Dark** | ![Dark new thread screen](preview/home.png) | ![Dark conversation screen](preview/conversation.png) |
 
-## What's in the sky
+## The scene
 
-- **Three aurora curtains** at different heights. Each one's lower edge ripples slowly, and its ragged top fades from bright green through teal and blue into violet. Each curtain changes shape through its own random phases at an uneven tempo and brightens and dims on its own irregular cycle. Vertical rays drift sideways along them, speeding up and slowing down.
-- **A rare flare**: a fourth curtain that stays hidden most of the time, then surges up for a few seconds every couple of minutes. The snowcaps catch its green light.
-- **Never quite in sync**: every cycle is a different prime number of seconds, so the curtains drift in and out of step and the whole sky takes hours to repeat.
-- **A starfield** where some stars twinkle.
-- **The horizon**: a far range of jagged, snow-capped peaks, a darker nearer range, and a ridge of pine silhouettes in front, with a faint green glow where the aurora meets the mountains.
-- **Occasional visitors**: two kinds of shooting star, a slower green fireball, a blinking satellite, and two flocks of birds with flapping wings. They come in three shuffled rounds with 20 to 50 seconds of quiet sky between them. The birds take a different curving route every time. The full loop is about 16 minutes.
+The still picture is a night sky with a green glow on the horizon, two snow-capped ranges whose caps and faces catch the green light, and a dotted pine ridge along the bottom. The aurora hangs in the upper sky; its lowest hem stays just above the new-thread heading, so text only ever sits over the dim upper fade.
 
-| Birds crossing | Fireball |
-| --- | --- |
-| ![Birds crossing](preview/birds.gif) | ![Fireball](preview/fireball.gif) |
+The scenery is a still picture behind the whole window, drawn with a halftone screen: the dots are large where the picture is bright and shrink to nothing where it is dark. The sidebar is see-through over it.
 
-## Inside a conversation
+## What moves
 
-Once a thread has messages, the sky dims so the text stays readable. The empty new-thread page shows it at full strength.
+Back to front, behind the chat area:
 
-![Conversation view](preview/conversation.gif)
+1. **Shimmer**: a dozen stars that brighten and dim.
+2. **Far curtains**: a pair of ribbons, bright green at the hem shading through blue to violet. They slide sideways over 59 seconds, stretch upward over 41 and follow an 80-second brightness cycle with one flare in it.
+3. **Near curtains**: a brighter, lower pair on 47, 31 and 50-second clocks. The six clocks have different lengths, so the sky practically never repeats exactly.
+4. **Meteors**: a shooting star, a faint one and a green fireball, on four fading streaks with rests between.
+5. **Travellers**: a flock of seven birds, a group of three and a satellite.
 
-If your system's "Reduce motion" setting is on, the animation is replaced with a plain night-blue background.
+One or two things are on screen at a time. Each group cycles through its sprites and its routes on loops of different lengths, so each one comes back on a different path the next time.
 
-## How it works
+## Cast
 
-Like the other themes here, the whole sky is one animated SVG embedded in the theme CSS; see [`../common/themekit.py`](../common/themekit.py) for the shared pieces.
+![All sprites](preview/gallery.png)
 
-- Each curtain is a single ribbon shape whose outline is animated through four random phases with eased, unevenly spaced timing, so it ripples without ever going flat. The ribbon tapers to points at both ends. Its outline uses relative coordinates, which keeps the four phases small enough to fit.
-- One gradient, stretched over each curtain's own bounding box, colors all of them.
-- The mountains are generated: peaks of random height and spacing, two jittered kinks on every slope, and a ragged snowcap on each far peak.
-- Two masks shape the whole sky. A horizontally repeating gradient that slowly drifts creates the vertical rays. A fixed grid of dots then turns everything into the dot-matrix look, so the light appears to move across stationary dots.
-- No blur filters are used, which keeps the constantly redrawn background cheap.
-- The visitors use the shared `parade()` scheduler with a negative overlap and `jitter`, which leaves uneven gaps of quiet sky between them.
+Shooting star, faint shooting star, fireball, a flock of birds, three birds and a satellite. They are small on purpose: the curtains are the show.
+
+## Typing companion
+
+An arctic fox with a glowing tail tip sleeps on the composer's top edge, wakes when you click in, and follows the end of your text as you type.
+
+## Calm version
+
+[Aurora Calm](../aurora-calm/) keeps the mountains, the curtains (still swaying, stretching and brightening) and the shimmering stars, without meteors, birds or the satellite.
+
+## Performance
+
+Keeping this theme on screen takes about **3.3%** of one CPU core on the new-thread page and 3.6% inside a conversation (renderer and GPU processes together), down from 29.2% and 29.2% for the previous version. See [Performance](../README.md#performance) for how that is measured.
+
+With "Reduce motion" on, the scenery stays and everything stops: particles hold still and nothing crosses the screen.
 
 ## About the previews
 
-The screenshots and GIFs are rendered in Chrome from the theme's own CSS, inside a T3-style window mockup. They aren't captures of the T3 Code app itself. The GIFs play in real time.
+The screenshots and the GIF are rendered in Chrome from the theme's own CSS inside a mock of the T3 window, with [`../common/preview.py`](../common/preview.py). They are not captures of the T3 Code app itself. The GIF plays in real time at 10 frames a second; in the app the motion is smooth.
 
 ## Editing
 
-Colors, curtain shapes, the horizon and the visitors all live in `generate.py`. After changing it, run:
+Shapes, routes, timings and colours live in `generate.py`. After changing it, run from the repo root:
 
 ```sh
-python3 generate.py
-python3 ../common/preview.py .      # optional: re-render the previews
+python3 aurora/generate.py
+python3 common/preview.py aurora --still 15.85
 ```
 
-The CSS currently uses about 22,100 of T3's 50,000 characters. Most of it goes to the curtains' animated outlines and the stars.
+The first command rewrites `theme.css` and `theme.json` here and in [`../aurora-calm/`](../aurora-calm/), plus `preview/gallery.html` and `preview/timeline.json`, and refuses to write CSS over T3's 100,000-character limit (this theme uses 38,479). The second re-renders the previews; `preview/timeline.json` lists when each sprite crosses, for picking a moment. The building blocks are in [`../common/themekit.py`](../common/themekit.py).
